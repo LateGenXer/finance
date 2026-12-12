@@ -22,11 +22,8 @@ assert IncomeTaxThresholds.income_tax_threshold_45 == 125140
 
 # https://www.gov.uk/capital-gains-tax/allowances
 # https://www.gov.uk/government/publications/reducing-the-annual-exempt-amount-for-capital-gains-tax
-cgt_allowance = 3000 # 2025/2026
+cgt_allowance = 3000 # 2026/2027
 cgt_rates = [0.18, 0.24]
-
-
-marriage_allowance = 1260
 
 
 # https://www.gov.uk/new-state-pension/what-youll-get
@@ -124,8 +121,10 @@ def tax(itt:IncomeTaxThresholds, income:float|int, capital_gains:float|int = 0, 
         print("40", higher_rate_income     * 0.40)
         print("45", additional_rate_income * 0.45)
 
-    _, capital_gains, _                                    = _split(cgt_allowance,                             capital_gains)
-    _, higher_rate_capital_gains, basic_rate_capital_gains = _split(personal_allowance + basic_rate_allowance, capital_gains)
+    # Unused personal allowance can't be set against gains; only the unused
+    # basic rate band determines the lower CGT rate.
+    _, capital_gains, _                                    = _split(cgt_allowance,        capital_gains)
+    _, higher_rate_capital_gains, basic_rate_capital_gains = _split(basic_rate_allowance, capital_gains)
 
     capital_gains_tax  = basic_rate_capital_gains  * cgt_rates[0]
     capital_gains_tax += higher_rate_capital_gains * cgt_rates[1]

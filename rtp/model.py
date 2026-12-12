@@ -152,7 +152,9 @@ def uk_tax_lp(prob, gross_income, cg, itt:UK.IncomeTaxThresholds, marriage_allow
 
     prob += cg_allowance + cg_basic_rate + cg_higher_rate == cg
 
-    prob += income_pa + income_basic_rate + cg_basic_rate <= itt.income_tax_threshold_40
+    # Unused personal allowance can't be set against gains; only the unused
+    # basic rate band determines the lower CGT rate.
+    prob += income_basic_rate + cg_basic_rate <= basic_rate_allowance
 
     cgt_rate_basic, cgt_rate_higher = UK.cgt_rates
 

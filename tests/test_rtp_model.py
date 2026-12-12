@@ -201,7 +201,10 @@ def test_gia_gains():
     result = model.model(**gia_params(gia_gains=40000))
     cg = 100000 * initial_gain_ratio(100000, 40000)
     assert result.data[0].cg == pytest.approx(cg, abs=1e-2)
-    assert result.data[0].cgt == pytest.approx((cg - uk.cgt_allowance) * uk.cgt_rates[0], abs=1e-2)
+    basic_rate_allowance = uk.IncomeTaxThresholds.income_tax_threshold_40 - uk.IncomeTaxThresholds.income_tax_threshold_20
+    cgt_basic = min(cg - uk.cgt_allowance, basic_rate_allowance) * uk.cgt_rates[0]
+    cgt_higher = max(cg - uk.cgt_allowance - basic_rate_allowance, 0) * uk.cgt_rates[1]
+    assert result.data[0].cgt == pytest.approx(cgt_basic + cgt_higher, abs=1e-2)
 
 
 def test_gia_gains_lump_sum():
