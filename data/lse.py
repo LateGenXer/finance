@@ -118,7 +118,9 @@ def _get(path:str, params:dict) -> dict:
 # https://www.londonstockexchange.com/live-markets/market-data-dashboard/price-explorer
 def _search(quick_filter_text:str, filter_model:dict|None=None) -> tuple[datetime.datetime, list[dict]]:
     url = _api + '/search/v1/query'
-    page_size = 100
+    # Use small pages under pytest to exercise paging, as there are only ~100
+    # gilts; otherwise large pages to minimize requests.
+    page_size = 25 if 'PYTEST_CURRENT_TEST' in os.environ else 150
     start_row = 0
     content: list[dict] = []
     while True:
@@ -128,7 +130,8 @@ def _search(quick_filter_text:str, filter_model:dict|None=None) -> tuple[datetim
             'tradingVenue': 'LSE',
             'quickFilterText': quick_filter_text,
             'startRow': start_row,
-            'endRow': start_row + page_size - 1,
+            # endRow is exclusive
+            'endRow': start_row + page_size,
         }
         if filter_model is not None:
             payload['filterModel'] = filter_model
