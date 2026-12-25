@@ -3,7 +3,7 @@ name = "lategenxer"
 version = "0.1.0"
 description = "LateGenXer's financial tools."
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 # Use requirements*.txt for now
 #dependencies = []
 
@@ -33,7 +33,7 @@ omit = [
 ignore_errors = true
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py314"
 
 [tool.ruff.lint]
 ignore = ["E402", "F403", "F405"]
