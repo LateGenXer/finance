@@ -4,3 +4,22 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+  # Minor and patch updates come in a single pull request, major ones separately
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      python:
+        update-types: ["minor", "patch"]
+    ignore:
+      # See pyproject.toml
+      - dependency-name: "starlette"
+        versions: [">=1.8"]
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      pre-commit:
+        patterns: ["*"]
