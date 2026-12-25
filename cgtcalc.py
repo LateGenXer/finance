@@ -718,8 +718,10 @@ def main() -> None:
         root, _ = os.path.splitext(args.filename[0])
         output = root + '.pdf'
         assert output not in args.filename
-        report = PdfReport(open(output, 'wb'))
         sys.stderr.write(f'info: writing report to {output}\n')
+        with open(output, 'wb') as pdf_stream:
+            result.write(PdfReport(pdf_stream))
+        return
     result.write(report)
 
 
