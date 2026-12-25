@@ -7,6 +7,15 @@ on:
     # Run regularly with fresh data
     - cron: '0 6,18 * * *'
 
+permissions:
+  contents: read
+
+# Supersede older runs of the same branch or PR, but let main's runs complete,
+# as test-production follows them.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 env:
   FORCE_COLOR: 3
 
