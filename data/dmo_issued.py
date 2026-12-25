@@ -22,15 +22,7 @@ fieldnames = [
 csv_path = os.path.join(os.path.dirname(__file__), 'dmo_issued.csv')
 
 
-entries = {}
-try:
-    for entry in csv.DictReader(open(csv_path, 'rt')):
-        entries[entry['ISIN_CODE']] = entry
-except FileNotFoundError:
-    pass
-
-
-def parse(parser):
+def parse(parser, entries:dict[str, dict]) -> None:
     for entry in parser:
         entry['REDEMPTION_DATE'] = Issued._parse_date(entry['REDEMPTION_DATE']).isoformat()
         entry['FIRST_ISSUE_DATE'] = Issued._parse_date(entry['FIRST_ISSUE_DATE']).isoformat()
@@ -42,19 +34,27 @@ def parse(parser):
         entries[entry['ISIN_CODE']] = entry
 
 
-if len(sys.argv) > 1:
-    for arg in sys.argv[1:]:
-        parse(Issued._parse_xml(arg))
-else:
-    parse(Issued._download())
+def main() -> None:
+    entries: dict[str, dict] = {}
+    try:
+        with open(csv_path, 'rt') as stream:
+            for entry in csv.DictReader(stream):
+                entries[entry['ISIN_CODE']] = entry
+    except FileNotFoundError:
+        pass
 
-isin_codes = list(entries.keys())
-isin_codes.sort()
+    if len(sys.argv) > 1:
+        for arg in sys.argv[1:]:
+            parse(Issued._parse_xml(arg), entries)
+    else:
+        parse(Issued._download(), entries)
 
-with open(csv_path, 'wt') as stream:
-    w = csv.DictWriter(stream, fieldnames, extrasaction='ignore', lineterminator='\n')
-    w.writeheader()
-    for isin_code in isin_codes:
-        entry = entries[isin_code]
-        #pp(entry)
-        w.writerow(entry)
+    with open(csv_path, 'wt') as stream:
+        w = csv.DictWriter(stream, fieldnames, extrasaction='ignore', lineterminator='\n')
+        w.writeheader()
+        for isin_code in sorted(entries):
+            w.writerow(entries[isin_code])
+
+
+if __name__ == '__main__':
+    main()
