@@ -13,6 +13,7 @@ import json
 import operator
 import os.path
 import re
+import shutil
 import subprocess
 import sys
 import typing
@@ -363,7 +364,7 @@ def test_report_html(filename:str) -> None:
         assert p.returncode == 0
 
 
-def test_main() -> None:
+def test_main(tmp_path) -> None:
     filename = os.path.join(data_dir, 'cgtcalc', 'cgtcalculator-example1.tsv')
 
     from cgtcalc import __file__ as cgtcalc_path
@@ -396,14 +397,18 @@ def test_main() -> None:
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL)
 
+    # PDFs are written next to the input
+    pdf_input = tmp_path / 'warning-capreturn-holding.tsv'
+    shutil.copy(os.path.join(data_dir, 'cgtcalc', pdf_input.name), pdf_input)
     subprocess.check_call(args=[
             sys.executable,
             cgtcalc_path,
             '--format', 'pdf',
-            os.path.join(data_dir, 'cgtcalc', 'warning-capreturn-holding.tsv')
+            pdf_input
         ],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL)
+    assert pdf_input.with_suffix('.pdf').read_bytes().startswith(b'%PDF-')
 
 
 # cgtcalculator's R restructuring with factor >= 1 is equivalent to SPLIT
