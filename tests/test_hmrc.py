@@ -5,6 +5,8 @@
 #
 
 
+import types
+
 import pytest
 
 import data.hmrc
@@ -50,3 +52,33 @@ def test_current_exchange_rates() -> None:
     # Filtering must not modify the cached rates
     assert data.hmrc.current_exchange_rates() == rates
     assert len(rates) > 2
+
+
+def test_exchange_rates_fake(monkeypatch) -> None:
+    urls = []
+
+    def get(url:str, **kwargs) -> types.SimpleNamespace:
+        urls.append(url)
+        return types.SimpleNamespace(ok=True, content=b'''<?xml version="1.0" encoding="UTF-8"?>
+<exchangeRateMonthList Period="01/Aug/2024 to 31/Aug/2024">
+  <exchangeRate>
+    <countryName>Eurozone</countryName>
+    <currencyCode>EUR</currencyCode>
+    <rateNew>1.1882</rateNew>
+  </exchangeRate>
+  <exchangeRate>
+    <countryName>USA</countryName>
+    <currencyCode>USD</currencyCode>
+    <rateNew>1.3033</rateNew>
+  </exchangeRate>
+</exchangeRateMonthList>''')
+
+    monkeypatch.setattr(data.hmrc, '_session', types.SimpleNamespace(get=get))
+    # Bypass the cache, so that fake rates don't leak into other tests
+    monkeypatch.setattr(data.hmrc, 'exchange_rates', data.hmrc.exchange_rates.__wrapped__)
+
+    assert data.hmrc.exchange_rates(2024, 8) == {'EUR': Decimal('1.1882'), 'USD': Decimal('1.3033')}
+    assert urls[0].endswith('/monthly_xml_2024-8.xml')
+
+    assert data.hmrc.exchange_rate('USD') == Decimal('1.3033')
+    assert data.hmrc.current_exchange_rates(['EUR']) == {'EUR': Decimal('1.1882')}
