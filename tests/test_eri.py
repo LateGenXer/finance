@@ -9,7 +9,6 @@ import datetime
 import io
 import pathlib
 import re
-import subprocess
 import sys
 import warnings
 
@@ -234,7 +233,7 @@ def test_write_report_no_matches() -> None:
     assert 'DIVIDEND' not in out
 
 
-def test_main(tmp_path:pathlib.Path) -> None:
+def test_main(tmp_path:pathlib.Path, monkeypatch, capsys) -> None:
     trades_path = tmp_path / 'trades.tsv'
     trades_path.write_text(trades)
 
@@ -245,27 +244,12 @@ TIDM,ISIN,ReportEndDate,Currency,ERI,DistributionDate
 VUSA,IE00B3XXRP09,30/06/2022,GBP,0.05,31/12/2022
 ''')
 
-    from eri import __file__ as eri_script
-
-    out = subprocess.check_output(args=[
-            sys.executable,
-            eri_script,
-            '--dividends',
-            str(trades_path),
-            str(eri_path),
-        ],
-        stderr=subprocess.DEVNULL,
-        text=True)
-
+    monkeypatch.setattr(sys, 'argv', ['eri.py', '--dividends', str(trades_path), str(eri_path)])
+    eri.main()
+    out = capsys.readouterr().out
     assert 'TAX YEAR 2022/2023' in out
     assert 'DIVIDEND\t01/07/2022\tLSE:VUSA\t200\t10.00\n' in out
 
-    with pytest.raises(subprocess.CalledProcessError):
-        subprocess.check_call(args=[
-                sys.executable,
-                eri_script,
-                str(trades_path),
-                str(tmp_path / 'missing.csv'),
-            ],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL)
+    monkeypatch.setattr(sys, 'argv', ['eri.py', str(trades_path), str(tmp_path / 'missing.csv')])
+    with pytest.raises(FileNotFoundError):
+        eri.main()

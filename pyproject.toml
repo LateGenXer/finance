@@ -24,7 +24,7 @@ filterwarnings = [
 ]
 
 [tool.coverage.run]
-# Measure Python subprocesses (e.g., tests running scripts' main()), which
+# Measure Python subprocesses (e.g., Streamlit in tests/test_selenium.py), which
 # pytest-cov no longer does itself from version 7 onwards.
 patch = ["subprocess"]
 omit = [
@@ -34,6 +34,9 @@ omit = [
 [tool.coverage.report]
 # Ignore "No source for code: '.../site-packages/streamlit/static/index_html.generated.py'"
 ignore_errors = true
+exclude_also = [
+    "if __name__ == '__main__':",
+]
 
 [tool.ruff]
 target-version = "py314"

@@ -13,7 +13,6 @@ import logging
 import math
 import operator
 import os.path
-import subprocess
 import sys
 
 import pytest
@@ -28,7 +27,7 @@ import matplotlib.pyplot as plt
 from data.rpi import RPI
 from environ import ci
 from gilts.gilts import logger, Gilt, IndexLinkedGilt, Issued, GiltPrices, yield_curve
-from gilts.ladder import BondLadder, schedule
+from gilts.ladder import BondLadder, main, schedule
 from tax.uk import TaxYear
 from ukcalendar import is_business_day, next_business_day, shift_month, shift_year
 
@@ -713,14 +712,10 @@ def test_ladder_tax_matches_income(issued, prices):
     assert rates == {0.20, 0.24}
 
 
-def test_ladder_main():
-    cmd = [
-        sys.executable, '-m',
-        'gilts.ladder',
-        os.path.join(data_dir, 'test_schedule.csv')
-    ]
-    output = subprocess.check_output(cmd, text=True)
-    assert output
+def test_ladder_main(monkeypatch, capsys):
+    monkeypatch.setattr(sys, 'argv', ['ladder.py', os.path.join(data_dir, 'test_schedule.csv')])
+    main()
+    assert capsys.readouterr().out
 
 
 def test_cash_flows_after_last_ex_dividend():

@@ -17,7 +17,7 @@ import urllib.request
 
 from filelock import FileLock
 
-from download import download
+from download import download, main
 
 
 def _start_httpbun(host: str, port: int):
@@ -175,11 +175,10 @@ def test_filename(httpbun:str, tmp_path, monkeypatch) -> None:
     assert (tmp_path / filename).is_file()
 
 
-def test_main(httpbun:str, tmp_path) -> None:
+def test_main(httpbun:str, tmp_path, monkeypatch) -> None:
     url = httpbun + '/range/128'
     filename = tmp_path / 'test_download_main.bin'
 
-    from download import __file__ as download_path
-
-    subprocess.check_call([sys.executable, download_path, url, filename])
+    monkeypatch.setattr(sys, 'argv', ['download.py', url, str(filename)])
+    main()
     assert filename.is_file()

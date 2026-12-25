@@ -28,7 +28,7 @@ from pprint import pp
 
 from environ import ci
 from tax.uk import TaxYear
-from cgtcalc import Calculator, DisposalResult, Result
+from cgtcalc import Calculator, DisposalResult, Result, main
 from report import TextReport, HtmlReport
 
 
@@ -364,50 +364,28 @@ def test_report_html(filename:str) -> None:
         assert p.returncode == 0
 
 
-def test_main(tmp_path) -> None:
+def test_main(monkeypatch, capsys, tmp_path) -> None:
+    def run(*args:str) -> str:
+        monkeypatch.setattr(sys, 'argv', ['cgtcalc.py', *args])
+        main()
+        return capsys.readouterr().out
+
     filename = os.path.join(data_dir, 'cgtcalc', 'cgtcalculator-example1.tsv')
 
-    from cgtcalc import __file__ as cgtcalc_path
+    assert '2015/2016' in run('--tax-year', '2015/2016', filename)
 
-    subprocess.check_call(args=[
-            sys.executable,
-            cgtcalc_path,
-            '--tax-year', '2015/2016',
-            filename
-        ],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL)
+    with pytest.raises(SystemExit) as excinfo:
+        run('--tax-year', '2015/2017', filename)
+    assert excinfo.value.code == 2
+    assert 'invalid tax year' in capsys.readouterr().err
 
-    with pytest.raises(subprocess.CalledProcessError):
-        subprocess.check_call(args=[
-                sys.executable,
-                cgtcalc_path,
-                '--tax-year', '2015/2017',
-                filename
-            ],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL)
-
-    subprocess.check_call(args=[
-            sys.executable,
-            cgtcalc_path,
-            '--format', 'html',
-            filename
-        ],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL)
+    assert '<html' in run('--format', 'html', filename)
 
     # PDFs are written next to the input
     pdf_input = tmp_path / 'warning-capreturn-holding.tsv'
     shutil.copy(os.path.join(data_dir, 'cgtcalc', pdf_input.name), pdf_input)
-    subprocess.check_call(args=[
-            sys.executable,
-            cgtcalc_path,
-            '--format', 'pdf',
-            pdf_input
-        ],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL)
+    with pytest.warns(UserWarning):
+        run('--format', 'pdf', str(pdf_input))
     assert pdf_input.with_suffix('.pdf').read_bytes().startswith(b'%PDF-')
 
 

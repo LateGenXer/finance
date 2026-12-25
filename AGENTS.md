@@ -71,6 +71,8 @@ Shared:
 - `tests/data/cgtcalc`, `tests/data/accrued_income` and `tests/data/gilt_ladder`
   hold inputs with expected results.  A missing result is generated on the first
   run: check it by hand, and commit it together with the input.  It fails on CI.
+- Test command line scripts by calling their `main()`, not in a subprocess, which
+  is slower and escapes the check for access to third-party services.
 - Don't regenerate expected results just to make a test pass.
 - `test_selenium.py` drives the app with Chrome.  `--show-browser` shows it, and
   `--production` tests the live site.

@@ -7,8 +7,6 @@
 
 import csv
 import io
-import subprocess
-import sys
 import types
 
 import pytest
@@ -79,14 +77,12 @@ def test_get_latest_gilt_prices() -> None:
 
 
 @pytest.mark.live
-def test_main() -> None:
-    output = subprocess.check_output([sys.executable, '-m', 'data.lse'], text=True)
-    found = False
-    with io.StringIO(output) as stream:
-        for entry in list(csv.DictReader(stream)):
-            if entry['tidm'] == 'TR68' and entry['isin'] == 'GB00BBJNQY21':
-                found = True
-    assert found
+def test_main(capsys) -> None:
+    with pytest.raises(SystemExit) as excinfo:
+        lse.main()
+    assert excinfo.value.code == 0
+    entries = list(csv.DictReader(io.StringIO(capsys.readouterr().out)))
+    assert ('GB00BBJNQY21', 'TR68') in {(entry['isin'], entry['tidm']) for entry in entries}
 
 
 @pytest.mark.parametrize('isin', [

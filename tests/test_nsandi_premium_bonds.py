@@ -3,13 +3,12 @@
 #
 
 
-import subprocess
 import sys
 
 import pytest
 
 
-from nsandi_premium_bonds import binomial, Calculator
+from nsandi_premium_bonds import binomial, Calculator, main
 
 
 # https://www.nsandi.com/products/premium-bonds
@@ -127,6 +126,10 @@ def test_prizes(case: dict) -> None:
         assert result_by_value[value] == pytest.approx(expected_volume, abs=1, rel=1e-4)
 
 
-def test_main() -> None:
-    from nsandi_premium_bonds import __file__ as script_path
-    subprocess.check_call([sys.executable, script_path] + [str(amount) for amount in amounts])
+def test_main(monkeypatch, capsys) -> None:
+    monkeypatch.setattr(sys, 'argv', ['nsandi_premium_bonds.py'] + [str(amount) for amount in amounts])
+    main()
+    out = capsys.readouterr().out
+    assert out.startswith('Mean: ')
+    for amount in amounts:
+        assert f'\n{amount}:\n' in out

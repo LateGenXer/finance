@@ -100,8 +100,12 @@ def download(url:str, filename:str|None=None, ttl:int=0, content_type:str|None=N
     os.replace(tmp_filename, filename)
 
 
-if __name__ == '__main__':
+def main() -> None:
     url = sys.argv[1]
     filename = sys.argv[2] if len(sys.argv) > 2 else None
     content_type = sys.argv[3] if len(sys.argv) > 3 else None
     download(url, filename, content_type=content_type, verbose=True)
+
+
+if __name__ == '__main__':
+    main()

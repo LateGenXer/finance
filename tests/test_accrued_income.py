@@ -9,7 +9,6 @@ import datetime
 import io
 import json
 import os.path
-import subprocess
 import sys
 import typing
 import warnings
@@ -137,25 +136,10 @@ def test_calculate(filename: str) -> None:
             assert total == pytest.approx(expected_tyr['total'], abs=abs_tol)
 
 
-def test_main() -> None:
+@pytest.mark.parametrize('args', [[], ['--tax-year', '2023/24'], ['--tax-year', '2024/25']], ids=repr)
+def test_main(monkeypatch, capsys, args:list[str]) -> None:
     filename = os.path.join(data_dir, 'accrued_income', 'example.csv')
-
-    from accrued_income import __file__ as accrued_income_path
-
-    subprocess.check_call(args=[
-            sys.executable,
-            accrued_income_path,
-            filename
-        ],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL
-    )
-
-
-@pytest.mark.parametrize('tax_year', ['2023/24', '2024/25'])
-def test_main_tax_year(monkeypatch, capsys, tax_year:str) -> None:
-    filename = os.path.join(data_dir, 'accrued_income', 'example.csv')
-    monkeypatch.setattr(sys, 'argv', ['accrued_income.py', '--tax-year', tax_year, filename])
+    monkeypatch.setattr(sys, 'argv', ['accrued_income.py', *args, filename])
     main()
     output = capsys.readouterr().out
     assert output
