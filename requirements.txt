@@ -1,4 +1,6 @@
 streamlit ~= 1.57.0
+# Streamlit 1.57's gzip middleware is incompatible with Starlette 1.8+
+starlette < 1.8
 matplotlib ~= 3.9
 pandas ~= 2.3
 scipy ~= 1.16
