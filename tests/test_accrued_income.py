@@ -19,6 +19,7 @@ import pytest
 from decimal import Decimal
 from glob import glob
 
+from environ import ci
 from tax.uk import TaxYear
 from accrued_income import Calculator, TextReport, footnote_mark, main, showwarning
 
@@ -107,6 +108,7 @@ def test_calculate(filename: str) -> None:
     calculator.report(report)
 
     if tax_year_end is None:
+        assert not ci, 'expected result missing'
         encode_json_result(calculator, json_filename)
         return
 

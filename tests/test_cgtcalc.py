@@ -254,6 +254,7 @@ def test_calculate(filename:str) -> None:
     elif os.path.isfile(name + '.txt'):
         expected_result = parse_cgtcalculator_result(name + '.txt')
     else:
+        assert not ci, 'expected result missing'
         encode_json_result(result, name + '.json')
         return
 

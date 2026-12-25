@@ -70,7 +70,7 @@ Shared:
   them with `-m 'not live'`.  Unmarked tests fail if they access such services.
 - `tests/data/cgtcalc`, `tests/data/accrued_income` and `tests/data/gilt_ladder`
   hold inputs with expected results.  A missing result is generated on the first
-  run: check it by hand, and commit it together with the input.
+  run: check it by hand, and commit it together with the input.  It fails on CI.
 - Don't regenerate expected results just to make a test pass.
 - `test_selenium.py` drives the app with Chrome.  `--show-browser` shows it, and
   `--production` tests the live site.

@@ -26,6 +26,7 @@ from typing import cast
 import matplotlib.pyplot as plt
 
 from data.rpi import RPI
+from environ import ci
 from gilts.gilts import logger, Gilt, IndexLinkedGilt, Issued, GiltPrices, yield_curve
 from gilts.ladder import BondLadder, schedule
 from tax.uk import TaxYear
@@ -670,6 +671,7 @@ def test_bond_ladder(issued, prices, filename):
     try:
         expected = case['expected']
     except KeyError:
+        assert not ci, 'expected result missing'
         case['expected'] = {
             'cost': round(bl.cost, 6),
             'cash': round(cash, 6),
