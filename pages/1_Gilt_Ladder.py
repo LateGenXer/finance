@@ -49,7 +49,13 @@ with st.sidebar:
     today = datetime.datetime.now(datetime.timezone.utc).date()
     tab1, tab2 = st.tabs(["Basic", "Advanced"])
     with tab1:
-        st.number_input('Withdrawal amount per year:', value=10000, min_value=1, step=1, key='year_amount')
+        st.number_input('Withdrawal amount per year:', value=10000, min_value=1, step=1, key='year_amount',
+            help='''
+With _Index-linked_ on, enter the amount in today's money: don't add inflation yourself.
+E.g., enter 50000 to withdraw the equivalent of today's £50,000 in ten years' time.
+
+With _Index-linked_ off, this is the actual amount paid each year, and it won't rise with inflation.
+''')
         st.number_input('Number of years:', value=10, min_value=1, max_value=50, step=1, key='year_count')
         frequency = st.radio('Withdrawal frequency:', ['Yearly', 'Monthly'], horizontal=True, key='frequency')
         min_start_date = next_business_day(today)
@@ -77,11 +83,14 @@ Date,Value
 2028-12-01,1000
 2029-12-01,1000
 ```
+
+With _Index-linked_ on, values are in today's money.
 ''')
 
     st.divider()
 
-    index_linked = st.toggle("Index-linked", value=False, key="index_linked")
+    index_linked = st.toggle("Index-linked", value=False, key="index_linked",
+        help="When on, withdrawals rise with inflation, and all amounts, entered and shown, are in today's money.")
 
     st.select_slider("Marginal income tax rate:", value=0.00, options=(0.00, 0.20, 0.40, 0.45), format_func='{:.0%}'.format, key="marginal_income_tax",
         help="""
@@ -95,6 +104,8 @@ Enter the current rate.
         help="""
 It might be necessary to hold cash balances for long in several cases (e.g, when there are few gilts available, or when withdrawal starts far in the future.)
 Normally one would hold these in a cash savings account or a Money Market Fund, yielding some interest, which can be modelled here.
+
+Enter the nominal rate, even for index-linked ladders: don't subtract inflation.
 
 The value entered here should be an _underestimation_ of the interest rate over the whole period gilts are held.
 

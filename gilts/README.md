@@ -43,6 +43,10 @@ I initially wrote this for my own personal education and simulations on gilts, m
 
 ## Questions
 
+* **Should I add inflation to the withdrawal amount?**
+  Not for index-linked ladders: enter it in today's money, and the tool adjusts it for inflation.  The cash flows shown are in today's money too.  Internally the tool assumes 3% inflation, but actual withdrawals will depend on actual inflation.
+  Conventional ladders pay the fixed amounts you enter.  If you want those to rise each year, upload a CSV schedule with the increases included.
+
 * **What's the clean/dirty price?**
   Read the [Debt Management Office's Glossary](https://www.dmo.gov.uk/help/glossary/) for a description of these and other key concepts.
   _Clean price_ is the price normally quoted for nominal £100, it doesn't include the accrued interest (or any inflation adjustment) therefore it's relatively stable from day to day, only varying as market expectations of the future vary (interest rates, inflation, economy.)
