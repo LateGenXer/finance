@@ -9,7 +9,16 @@ on:
     # BoE's issued gilts report are available early hours after midnight.
     - cron: '0 5 * * TUE-SAT'
 
+  # When dependencies change.  Only main is actually updated.
   push:
+    paths:
+      - .github/workflows/update-data.yml
+      - .github/scripts/update-data.sh
+      - download.py
+      - data/dmo_issued.py
+      - data/lse.py
+      - data/tidm.py
+      - gilts/gilts.py
 
   # Manually
   workflow_dispatch:
