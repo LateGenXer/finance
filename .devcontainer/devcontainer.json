@@ -46,7 +46,7 @@
 		"UV_LINK_MODE": "copy"
 	},
 
-	"updateContentCommand": ["uv", "pip", "install", "-r", "requirements-dev.txt"],
+	"updateContentCommand": ["uv", "sync", "--locked"],
 
 	"postAttachCommand": [
 		"uv",

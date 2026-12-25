@@ -41,7 +41,6 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          cache-dependency-glob: "requirements**.txt"
-      - run: uv venv
-      - run: uv pip install -r requirements-dev.txt
+          cache-dependency-glob: "uv.lock"
+      - run: uv sync --locked
       - run: uv run .github/scripts/update-data.sh

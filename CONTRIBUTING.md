@@ -12,12 +12,15 @@ branch.
 Install [uv](https://github.com/astral-sh/uv), then serve the calculator locally by running:
 
 ```shell
-uv venv
-uv pip install -r requirements-dev.txt
+uv sync
 uv run streamlit run Home.py
 ```
 
 This should start serving the tool locally.
+
+Dependencies are declared in `pyproject.toml`, and `uv.lock` has the exact versions
+that CI and the live site use.  Use `uv add` to add one, or `uv lock --upgrade-package`
+to update one, and commit both files.
 
 ### GitHub Codespaces
 

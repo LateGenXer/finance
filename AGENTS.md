@@ -10,7 +10,7 @@ production.**
 
 ```shell
 # Setup
-uv venv && uv pip install -r requirements-dev.txt
+uv sync
 
 # Run the app locally
 uv run streamlit run Home.py
@@ -89,5 +89,6 @@ Shared:
 
 ## Don't edit
 
+- `uv.lock` is written by `uv`: change `pyproject.toml` and run `uv lock`.
 - `data/dmo_issued.csv` and `data/tidm.csv` are updated automatically by the
   `update-data` workflow.

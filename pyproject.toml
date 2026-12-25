@@ -4,8 +4,38 @@ version = "0.1.0"
 description = "LateGenXer's financial tools."
 readme = "README.md"
 requires-python = ">=3.14"
-# Use requirements*.txt for now
-#dependencies = []
+dependencies = [
+    "streamlit ~= 1.57.0",
+    # Streamlit 1.57's gzip middleware is incompatible with Starlette 1.8+
+    "starlette < 1.8",
+    "matplotlib ~= 3.9",
+    "pandas ~= 2.3",
+    "scipy ~= 1.16",
+    "xlrd ~= 2.0",
+    "xlsxwriter ~= 3.2",
+    "numpy ~= 2.3",
+    "openpyxl ~= 3.1",
+    "fpdf2 ~= 2.8",
+    "types-fpdf2 ~= 2.8",
+]
+
+[dependency-groups]
+dev = [
+    "coverage ~= 7.10",
+    "pulp ~= 3.0",
+    "pytest ~= 9.0.3",
+    "pytest-xdist ~= 3.5",
+    "pytest-cov ~= 6.0",
+    "pytest-github-actions-annotate-failures ~= 0.3.0",
+    "selenium ~= 4.19",
+    "webdriver-manager ~= 4.0",
+    "pre-commit ~= 4.1",
+    "ruff ~= 0.14.14",
+    "mypy ~= 1.19",
+    "pandas-stubs ~= 2.3.2",
+    "types-requests ~= 2.32.4",
+    "types-openpyxl ~= 3.1.5",
+]
 
 [tool.pytest.ini_options]
 minversion = "6.0"

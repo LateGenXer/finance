@@ -52,9 +52,8 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
-          cache-dependency-glob: "requirements**.txt"
-      - run: uv venv
-      - run: uv pip install -r requirements-dev.txt
+          cache-dependency-glob: "uv.lock"
+      - run: uv sync --locked
       # The CMI spreadsheets are immutable, so a fixed key suffices.  Keep in
       # sync with cmi_editions in data/mortality.py
       - name: Cache CMI mortality spreadsheets
