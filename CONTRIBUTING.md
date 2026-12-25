@@ -46,3 +46,11 @@ To execute specific tests (e.g. for cgtcalc):
 ```shell
 uv run pytest ./tests/test_cgtcalc.py
 ```
+
+### Before submitting a pull request
+
+Run the linter and type checker, which CI also runs:
+```shell
+uv run pre-commit run --all-files
+```
+Run `uv run pre-commit install` once to have them run on every commit.

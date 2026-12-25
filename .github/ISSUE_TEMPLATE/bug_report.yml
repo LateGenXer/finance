@@ -1,0 +1,43 @@
+name: Bug report
+description: Something fails, or gives a wrong result
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Please remove or change any personal details and amounts you don't want to share.
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Tool
+      options:
+        - Gilt Ladder Builder
+        - Retirement Tax Planner
+        - Capital Gains Calculator
+        - Accrued Income Calculator
+        - Annuity Valuator
+        - Net Yields
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: What you got, what you expected instead, and why. Include any error message in full.
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Input to reproduce it
+      description: |
+        The smallest input that shows the problem: the trades, the downloaded parameters file, or the settings you changed.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: For the Capital Gains Calculator, the version shown in the report. If running locally, the git commit.
