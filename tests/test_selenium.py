@@ -109,6 +109,24 @@ analytics_cookie = {
 }
 
 
+def wait_for_page(driver, timeout=90):
+    """Wait for a freshly loaded page to run till the end.
+
+    The first load can be slow on busy CI runners, as nothing is cached yet.
+    """
+    driver.implicitly_wait(timeout)
+    try:
+        driver.find_element(By.ID, 'test-marker')
+    except NoSuchElementException:
+        # Show whether the page was slow or stuck.  Captured by pytest, so it
+        # ends up in the CI logs.
+        print(f'Page text after {timeout}s:')
+        print(driver.execute_script('return document.body.innerText'))
+        raise
+    finally:
+        driver.implicitly_wait(30)
+
+
 #
 # Gilt Ladder Builder
 #
@@ -119,8 +137,7 @@ def gilt_ladder_page(server, driver):
 
     driver.add_cookie(analytics_cookie)
 
-    driver.implicitly_wait(30)
-    driver.find_element(By.ID, 'test-marker')
+    wait_for_page(driver)
 
     return driver
 
@@ -182,8 +199,7 @@ def rtp_page(server, driver):
 
     driver.add_cookie(analytics_cookie)
 
-    driver.implicitly_wait(30)
-    driver.find_element(By.ID, 'test-marker')
+    wait_for_page(driver)
 
     return driver
 
@@ -221,8 +237,7 @@ def cgtcalc_page(server, driver):
 
     driver.add_cookie(analytics_cookie)
 
-    driver.implicitly_wait(30)
-    driver.find_element(By.ID, 'test-marker')
+    wait_for_page(driver)
 
     return driver
 
