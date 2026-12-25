@@ -26,6 +26,7 @@ from xirr import xirr
 from ukcalendar import next_business_day, shift_month
 from .gilts import Gilt, IndexLinkedGilt, Issued, GiltPrices
 from data.rpi import RPI
+from tax.uk import TaxYear
 
 
 
@@ -356,8 +357,12 @@ class BondLadder:
                 assert not cf.income > .005
                 continue
 
-            # Coalesce consecutive cash interest
-            if cf.description is interest_desc and prev_cf is not None and prev_cf.description is interest_desc:
+            # Coalesce consecutive cash interest, but not across tax years, so
+            # that the taxable income of each tax year matches the tax paid
+            if (
+                cf.description is interest_desc and prev_cf is not None and prev_cf.description is interest_desc
+                and (not self.marginal_income_tax or TaxYear.from_date(prev_cf.date) == TaxYear.from_date(cf.date))
+            ):
                 prev_cf.date = cf.date
                 prev_cf.incoming += cf.incoming
                 assert math.isnan(cf.outgoing)

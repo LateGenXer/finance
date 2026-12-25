@@ -28,6 +28,7 @@ import matplotlib.pyplot as plt
 from data.rpi import RPI
 from gilts.gilts import logger, Gilt, IndexLinkedGilt, Issued, GiltPrices, yield_curve
 from gilts.ladder import BondLadder, schedule
+from tax.uk import TaxYear
 from ukcalendar import is_business_day, next_business_day, shift_month, shift_year
 
 import data.tradeweb
@@ -683,6 +684,30 @@ def test_bond_ladder(issued, prices, filename):
         assert quantity == approx(expected_b['Quantity'], rel=1e-6, abs=0.01), tidm
     assert cash == approx(expected['cash'], rel=1e-6, abs=0.01)
     assert bl.cost == approx(expected['cost'], rel=1e-6, abs=0.01)
+
+
+# The tax paid must be reproducible from the cash flow table
+def test_ladder_tax_matches_income(issued, prices):
+    today = prices.get_prices_date().date()
+    bl = BondLadder(issued=issued, prices=prices, schedule=schedule(10, 10000, shift_year, today, start=1))
+    bl.today = today
+    bl.marginal_income_tax = 0.20
+    bl.interest_rate = 0.0275
+    bl.solve()
+
+    df = bl.cash_flow_df
+    assert df is not None
+    income = df['Tax. Inc.'].groupby(df['Date'].map(TaxYear.from_date)).sum()
+    payments = df[df['Description'].str.startswith('Tax for year')]
+    rates = set()
+    for row in payments.itertuples():
+        # Tax is paid on the 31 January after the tax year ends
+        year = cast(datetime.date, row.Date).year
+        tax_year = TaxYear(year - 2, year - 1)
+        rate = 0.24 if tax_year.year1 >= 2027 else 0.20
+        assert row.Out == approx(income[tax_year] * rate, abs=0.02)
+        rates.add(rate)
+    assert rates == {0.20, 0.24}
 
 
 def test_ladder_main():

@@ -83,7 +83,13 @@ Date,Value
 
     index_linked = st.toggle("Index-linked", value=False, key="index_linked")
 
-    st.select_slider("Marginal income tax rate:", value=0.00, options=(0.00, 0.20, 0.40, 0.45), format_func='{:.0%}'.format, key="marginal_income_tax")
+    st.select_slider("Marginal income tax rate:", value=0.00, options=(0.00, 0.20, 0.40, 0.45), format_func='{:.0%}'.format, key="marginal_income_tax",
+        help="""
+Enter the current rate.
+
+[Tax rates on savings income rise by 4 percentage points from 6 April 2027](https://www.gov.uk/government/publications/income-tax-changes-to-tax-rates-for-property-and-savings-income/income-tax-changes-to-tax-rates-for-property-and-savings-income) (e.g., from 20% to 24%), and this is automatically applied from tax year 2027/28 onwards.
+"""
+    )
 
     st.slider("Cash interest rate:", value=0.0, min_value=0.0, max_value=5.0, step=0.25, format='%.2f%%', key="interest_rate",
         help="""
@@ -314,7 +320,10 @@ with tab2:
 
     with st.expander('Definitions'):
         st.markdown('''
-**Taxable Income (Tax. Inc.)**: cash inflows sujbect to income tax; this excludes accrued interest and redemptions,
+**Taxable Income (Tax. Inc.)**: cash inflows sujbect to income tax; this excludes accrued interest and redemptions.
+
+**Tax for year**: the tax year's total taxable income times the marginal income tax rate, paid on the 31 January after the tax year ends.
+From tax year 2027/28 onwards the rate is 4 percentage points higher than the one selected, as announced in the 2025 and 2026 Budgets.
 ''')
     df2 = df
 
