@@ -30,8 +30,6 @@ from report import TextReport
 
 
 data_dir = os.path.join(os.path.dirname(__file__), 'data')
-rpi_series = RPI()
-issued = gilts.Issued(csv_filename=os.path.join(data_dir, 'dmo_issued.csv'), rpi_series=rpi_series)
 tidm_to_isin = {}
 for isin, tidm in csv.reader(open(os.path.join(data_dir, 'tidm.csv'), 'rt')):
     tidm_to_isin[tidm] = isin
@@ -69,7 +67,12 @@ footnote_mark = '†'
 
 class Calculator:
 
-    def __init__(self, tax_year_end=None):
+    def __init__(self, tax_year_end:datetime.date|None=None, rpi_series:RPI|None=None):
+        if rpi_series is None:
+            rpi_series = RPI()
+        self.rpi_series = rpi_series
+        self.issued = gilts.Issued(csv_filename=os.path.join(data_dir, 'dmo_issued.csv'), rpi_series=rpi_series)
+
         self.gilt_states: dict[str, GiltState] = {}
         self.events: list[Event] = []
 
@@ -105,7 +108,7 @@ class Calculator:
             try:
                 gilt_state = self.gilt_states[isin]
             except KeyError:
-                gilt = issued.isin[isin]
+                gilt = self.issued.isin[isin]
                 gilt_state = GiltState(gilt, security)
                 self.gilt_states[isin] = gilt_state
             else:
@@ -236,7 +239,7 @@ class Calculator:
 
         # https://www.gov.uk/hmrc-internal-manuals/self-assessment-manual/sam121190
         if self.provisional:
-            last_rpi_date = rpi_series.last_date()
+            last_rpi_date = self.rpi_series.last_date()
             report.write_heading('Footnotes')
             report.write_paragraph(f'{footnote_mark} Provisional figures, assuming a RPI inflation rate of {gilts.IndexLinkedGilt.inflation_rate:.1%} from {last_rpi_date.day} {last_rpi_date:%B} {last_rpi_date.year}.')
 

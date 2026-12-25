@@ -56,7 +56,7 @@ if transactions:
 else:
     stream = open(placeholder_filename, 'rt')
 
-calculator = Calculator()
+calculator = Calculator(rpi_series=common.get_latest_rpi())
 
 with warnings.catch_warnings(record=True) as caught_warnings:
     warnings.simplefilter("always")
