@@ -24,6 +24,7 @@ filterwarnings = [
 ]
 
 [tool.coverage.run]
+branch = true
 # Measure Python subprocesses (e.g., Streamlit in tests/test_selenium.py), which
 # pytest-cov no longer does itself from version 7 onwards.
 patch = ["subprocess"]
