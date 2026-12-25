@@ -32,7 +32,7 @@ def test_yield_curves(measure):
 
 def test_load_fake(monkeypatch, tmp_path) -> None:
     # Same layout as BoE's spreadsheets
-    def add_sheet(wb:openpyxl.Workbook, title:str, years:list[float], rates:list[float|str]) -> None:
+    def add_sheet(wb:openpyxl.Workbook, title:str, years:list[float], rates:list[float|str], padding:bool) -> None:
         ws = wb.create_sheet(title)
         ws.append([None, title])
         ws.append([])
@@ -41,16 +41,16 @@ def test_load_fake(monkeypatch, tmp_path) -> None:
         ws.append(['#VALUE!'])
         ws.append([datetime.datetime(2026, 11, 30), *[9.0 for _ in years]])
         ws.append([datetime.datetime(2026, 12, 1), *rates])
-        # XXX: load() skips the last column, which is empty in most, but not
-        # all, of the actual spreadsheets
-        ws.cell(1, len(years) + 2, ' ')
+        if padding:
+            # Like most, but not all, of the actual spreadsheets
+            ws.cell(1, len(years) + 2, ' ')
 
     def fake_download(url:str, filename:str, **kwargs) -> None:
         with zipfile.ZipFile(filename, 'w') as archive:
             for name in boe._measures.values():
                 wb = openpyxl.Workbook()
-                add_sheet(wb, '3. spot, short end', [0.08333333, 0.5], ['#N/A', 3.5])
-                add_sheet(wb, '4. spot curve', [0.5, 1, 40], [3.6, 4.0, 5.0])
+                add_sheet(wb, '3. spot, short end', [0.08333333, 0.5], ['#N/A', 3.5], padding=True)
+                add_sheet(wb, '4. spot curve', [0.5, 1, 40], [3.6, 4.0, 5.0], padding=False)
                 with archive.open(f'{name} daily data current month.xlsx', 'w') as stream:
                     wb.save(stream)
 

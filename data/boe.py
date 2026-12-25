@@ -37,7 +37,7 @@ def read(sh: openpyxl.worksheet.worksheet.Worksheet, data:dict[float, float]) ->
 
     assert sh.cell(years_row, 1).value == 'years:'
 
-    for col in range(2, sh.max_column):
+    for col in range(2, sh.max_column + 1):
         years = sh.cell(years_row, col).value
         if years is None:
             break
