@@ -27,6 +27,7 @@ def test_isukbankholiday(year:int, month:int, day:int, result:bool) -> None:
     assert isukbankholiday(date(year, month, day)) == result
 
 
+@pytest.mark.live
 @pytest.mark.skipif(ci, reason='CI')
 def test_isukbankholiday_gov_api() -> None:
     download('https://www.gov.uk/bank-holidays.json', content_type='application/json')
@@ -100,6 +101,7 @@ def test_shift_month(d0:tuple[int, int, int], n:int, d1:tuple[int, int, int]) ->
     assert shift_month(date(*d0), n) == date(*d1)
 
 
+@pytest.mark.live
 def test_main() -> None:
     from ukcalendar import __file__ as path
     try:

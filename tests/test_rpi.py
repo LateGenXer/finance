@@ -48,6 +48,7 @@ def test_rpi() -> None:
     _test(rpi)
 
 
+@pytest.mark.live
 def test_rpi_latest() -> None:
     url = 'https://www.ons.gov.uk/generator?format=csv&uri=/economy/inflationandpriceindices/timeseries/chaw/mm23'
     filename = 'rpi-series-latest.csv'

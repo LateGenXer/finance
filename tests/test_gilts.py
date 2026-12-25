@@ -75,6 +75,7 @@ def test_prices_last_close(filename):
     assert isinstance(prices.get_prices_date(), datetime.datetime)
 
 
+@pytest.mark.live
 def test_prices_latest():
     prices = GiltPrices.from_latest()
     isin, tidm = 'GB00BLBDX619', 'TR73'

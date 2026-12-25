@@ -5,12 +5,17 @@
 #
 
 
+import types
+
 import pytest
+import requests
 
 try:
     from streamlit.testing.v1 import AppTest
 except ImportError:
     pytest.skip("No Streamlit; skipping.", allow_module_level=True)
+
+import streamlit as st
 
 import environ
 
@@ -18,8 +23,19 @@ import environ
 default_timeout = 30
 
 
+# Fixed SONIA rate, to avoid accessing Bank of England's website
+def fake_get(url, **kwargs):
+    assert 'SeriesCodes=IUDSOIA' in url
+    return types.SimpleNamespace(ok=True, text='DATE,IUDSOIA\n01 Dec 2026,3.7283\n')
+
+
 @pytest.fixture(scope="function")
-def at():
+def at(request, monkeypatch):
+    if request.node.get_closest_marker('live') is None:
+        monkeypatch.setattr(requests, 'get', fake_get)
+    else:
+        # Don't reuse the fake rate
+        st.cache_data.clear()
     at = AppTest.from_file("Home.py", default_timeout=default_timeout)
     at.switch_page('pages/6_Net_Yields.py')
     at.run()
@@ -48,6 +64,7 @@ def test_mortgage(at):
     assert not at.exception
 
 
+@pytest.mark.live
 @pytest.mark.skipif(environ.ci, reason="frequent timeouts")
 def test_latest_gilt_prices(at):
     at.query_params['latest'] = '1'

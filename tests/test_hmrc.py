@@ -12,6 +12,7 @@ import data.hmrc
 from decimal import Decimal
 
 
+@pytest.mark.live
 @pytest.mark.parametrize("year,month,currency,rate", [
     (2021, 1, 'EUR', Decimal('1.1075')),
     (2024, 8, 'USD', Decimal('1.3033')),
@@ -21,6 +22,7 @@ def test_exchange_rates(year:int, month:int, currency:str, rate:Decimal) -> None
     assert rates[currency] == rate
 
 
+@pytest.mark.live
 @pytest.mark.parametrize("currency", [
     'EUR',
     'JPY',
@@ -31,6 +33,7 @@ def test_exchange_rate(currency:str) -> None:
     assert rate > Decimal(0)
 
 
+@pytest.mark.live
 def test_current_exchange_rates() -> None:
     rates = data.hmrc.current_exchange_rates()
     assert {'EUR', 'JPY', 'USD'} <= rates.keys()

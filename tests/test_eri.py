@@ -63,6 +63,7 @@ def test_lookup_rate_gbp() -> None:
     assert eri.lookup_rate('GBP', datetime.date(2024, 8, 1)) == Decimal(1)
 
 
+@pytest.mark.live
 @pytest.mark.parametrize("currency,date,rate", [
     ('EUR', datetime.date(2021, 1, 31), Decimal('1.1075')),
     ('USD', datetime.date(2024, 8, 15), Decimal('1.3033')),

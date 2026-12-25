@@ -47,11 +47,13 @@ def test_is_isin() -> None:
     assert not lse.is_isin('X' * 13)
 
 
+@pytest.mark.live
 @pytest.mark.parametrize('isin,tidm', isin_tidm.items())
 def test_lookup_tidm(isin:str, tidm:str) -> None:
     assert lse.lookup_tidm(isin) == tidm
 
 
+@pytest.mark.live
 @pytest.mark.parametrize('tidm', isin_tidm.values())
 def test_get_instrument_data(tidm:str) -> None:
     data = lse.get_instrument_data(tidm)
@@ -59,6 +61,7 @@ def test_get_instrument_data(tidm:str) -> None:
     assert isinstance(data['lastclose'], (float, int))
 
 
+@pytest.mark.live
 def test_get_instrument_data_error() -> None:
     tidm = '____'
     assert lse.is_tidm(tidm)
@@ -66,6 +69,7 @@ def test_get_instrument_data_error() -> None:
         _ = lse.get_instrument_data(tidm)
 
 
+@pytest.mark.live
 def test_get_latest_gilt_prices() -> None:
     dt, content = lse.get_latest_gilt_prices()
     for instrument in content:
@@ -74,6 +78,7 @@ def test_get_latest_gilt_prices() -> None:
         assert isinstance(instrument['lastprice'], (float, int, types.NoneType))
 
 
+@pytest.mark.live
 def test_main() -> None:
     output = subprocess.check_output([sys.executable, '-m', 'data.lse'], text=True)
     found = False

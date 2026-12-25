@@ -65,8 +65,9 @@ Shared:
 ## Tests
 
 - `tests/test_*.py` mirror the module names.
-- Many tests query live services (LSE, DMO, ONS, etc.), so failures there may
-  not be caused by your change.
+- Tests marked `live` query third-party services (LSE, HMRC, etc.), so their
+  failures may not be caused by your change.  CI only runs them on schedule; skip
+  them with `-m 'not live'`.  Unmarked tests fail if they access such services.
 - `tests/data/cgtcalc`, `tests/data/accrued_income` and `tests/data/gilt_ladder`
   hold inputs with expected results.  A missing result is generated on the first
   run: check it by hand, and commit it together with the input.

@@ -12,6 +12,7 @@ import pytest
 from data import boe
 
 
+@pytest.mark.live
 def test_load():
     boe.load()
 
