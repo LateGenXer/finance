@@ -4,12 +4,30 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-  # Minor and patch updates come in a single pull request, major ones separately
+  # Minor and patch updates are grouped, and major ones come separately
   - package-ecosystem: "uv"
     directory: "/"
     schedule:
       interval: "monthly"
+    # Give time for bad releases to be found
+    cooldown:
+      default-days: 7
     groups:
+      # Development tools, which the live site doesn't use
+      tools:
+        patterns:
+          - "coverage"
+          - "mypy"
+          - "pandas-stubs"
+          - "pre-commit"
+          - "pulp"
+          - "pytest*"
+          - "ruff"
+          - "selenium"
+          - "types-openpyxl"
+          - "types-requests"
+          - "webdriver-manager"
+        update-types: ["minor", "patch"]
       python:
         update-types: ["minor", "patch"]
   - package-ecosystem: "pre-commit"
@@ -18,4 +36,4 @@ updates:
       interval: "monthly"
     groups:
       pre-commit:
-        patterns: ["*"]
+        update-types: ["minor", "patch"]
