@@ -30,7 +30,7 @@ dev = [
     "selenium ~= 4.19",
     "webdriver-manager ~= 4.0",
     "pre-commit ~= 4.1",
-    "ruff ~= 0.14.14",
+    "ruff ~= 0.17.8",
     "mypy>=1.19,<3.0",
     "pandas-stubs ~= 2.3.2",
     "types-requests ~= 2.32.4",
@@ -73,7 +73,43 @@ exclude_also = [
 target-version = "py314"
 
 [tool.ruff.lint]
-ignore = ["E402", "F403", "F405"]
+ignore = [
+    "E402",
+    "F403",
+    "F405",
+    "UP031",  # printf-string-formatting
+
+    # Violated when updating to ruff 0.17, whose defaults check for much more.
+    # Fix and remove one at a time.
+    "B006",  # mutable-parameter-default
+    "B017",  # assert-raises-exception-or-base-exception
+    "C408",  # unnecessary-collection-call
+    "FLY002",  # unnecessary-str-join
+    "I001",  # unsorted-imports
+    "LOG009",  # logging-warn-constant
+    "PERF102",  # incorrect-dict-iterator
+    "PIE804",  # unnecessary-dict-kwargs
+    "PIE808",  # unnecessary-range-start
+    "PLR0124",  # comparison-with-itself
+    "PLR0402",  # manual-from-import
+    "PLR1711",  # useless-return
+    "PLR1716",  # boolean-chained-comparison
+    "PT014",  # pytest-duplicate-parametrize-test-cases
+    "PYI041",  # redundant-numeric-union
+    "RUF012",  # mutable-class-default
+    "RUF022",  # unsorted-dunder-all
+    "RUF032",  # decimal-from-float-literal
+    "RUF046",  # unnecessary-cast-to-int
+    "RUF059",  # unused-unpacked-variable
+    "SIM102",  # collapsible-if
+    "SIM114",  # if-with-identical-branches
+    "SIM115",  # open-file-without-context-manager
+    "SIM118",  # in-dict-keys
+    "UP017",  # datetime-timezone-utc
+    "UP028",  # yield-in-for-loop
+    "UP035",  # deprecated-import
+    "UP037",  # quoted-annotation
+]
 
 [tool.ruff.format]
 quote-style = "single"
