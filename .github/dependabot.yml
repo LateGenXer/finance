@@ -9,6 +9,11 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    ignore:
+      # lp/ follows PuLP 3's interface, which PuLP 4 breaks.  See
+      # https://www.coin-or.org/pulp/guides/how_to_migrate_to_v4.html
+      - dependency-name: "pulp"
+        versions: [">=4"]
     # Give time for bad releases to be found
     cooldown:
       default-days: 7
