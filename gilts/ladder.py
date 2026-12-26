@@ -44,8 +44,7 @@ def schedule(count, amount, shift, start_date, start=0):
 def schedule_from_csv(stream):
     df = pd.read_csv(stream, header=0, names=['Date', 'Value'], parse_dates=['Date'])
     df['Date'] = df['Date'].dt.date
-    df.sort_values(by=['Date'], inplace=True)
-    return df
+    return df.sort_values(by=['Date'])
 
 
 class Description:
@@ -375,14 +374,14 @@ class BondLadder:
 
         df = pd.DataFrame(data=data)
 
-        df.rename(columns={
+        df = df.rename(columns={
             'date':         'Date',
             'description':  'Description',
             'incoming':     'In',
             'outgoing':     'Out',
             'balance':      'Balance',
             'income':       'Tax. Inc.',
-        }, inplace=True, errors='raise')
+        }, errors='raise')
 
         self.cash_flow_df = df
 

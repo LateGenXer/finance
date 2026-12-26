@@ -436,7 +436,7 @@ if True:
     cdf = pd.DataFrame()
 
     # https://stackoverflow.com/questions/46658232/pandas-convert-column-with-year-integer-to-datetime
-    cdf['Year'] = pd.to_datetime(df['year'], format='%Y')
+    cdf['Year'] = pd.to_datetime(df['year'].astype(str), format='%Y')
 
     if st.session_state.joint:
         cdf['SIPP1'] = df['sipp_uf_1'] + df['sipp_df_1']
@@ -475,7 +475,7 @@ if True:
     cdf = pd.DataFrame()
 
     # https://stackoverflow.com/questions/46658232/pandas-convert-column-with-year-integer-to-datetime
-    cdf['Year'] = pd.to_datetime(df['year'], format='%Y')
+    cdf['Year'] = pd.to_datetime(df['year'].astype(str), format='%Y')
 
     if st.session_state.joint:
         cdf['Income Tax 1'] = df['income_tax_1']

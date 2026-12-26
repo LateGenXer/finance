@@ -91,7 +91,7 @@ def load() -> None:
             date = read(sh, data)
 
         df = pd.DataFrame(data.items(), columns=['Years', f'{measure}_Spot'])
-        df.set_index('Years', inplace=True)
+        df = df.set_index('Years')
 
         assert df.index.is_monotonic_increasing
         assert df.index.is_unique
@@ -106,13 +106,13 @@ def load() -> None:
 
     # Add reference date
     ref_date = pd.DataFrame([(0.0, date)], columns=['Years', 'Date'])
-    ref_date.set_index('Years', inplace=True)
+    ref_date = ref_date.set_index('Years')
     dfs.append(ref_date)
 
     assert df.index.is_unique
     df = pd.concat(dfs, axis=1)
 
-    df.sort_index(inplace=True)
+    df = df.sort_index()
     assert df.index.is_monotonic_increasing
 
     df.to_csv(_filename, float_format='{:.6f}'.format)
@@ -141,11 +141,9 @@ def YieldCurve(measure:str) -> Curve:
     download(pages_url + 'boe-yield-curves.csv', _filename)
     column = f'{measure}_Spot'
     df = pd.read_csv(_filename, header=0, index_col=0, usecols=['Years', column])
-    series = df[column]
-    series.dropna(inplace=True)
+    series = df[column].dropna()
     xp:np.ndarray = series.index.to_numpy()
-    yp:np.ndarray = series.to_numpy()
-    yp /= 100.0
+    yp:np.ndarray = series.to_numpy() / 100.0
     return Curve(xp, yp)
 
 

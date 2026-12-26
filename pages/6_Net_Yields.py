@@ -262,7 +262,7 @@ rows = [
 ]
 
 df = pd.DataFrame(rows, columns=['Instrument', 'TIDM', 'URL', 'GrossYield', 'NetYield', 'EquivalentGrossYield', 'Maturity'])
-df.sort_values(by='NetYield', ascending=False, inplace=True, ignore_index=True)
+df = df.sort_values(by='NetYield', ascending=False, ignore_index=True)
 
 st.dataframe(
     df,
