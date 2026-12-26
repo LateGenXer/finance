@@ -53,16 +53,17 @@ def main():
 
     for arg in sys.argv[1:]:
         rows = []
-        for line in open(arg, 'rt'):
-            line = line.rstrip('\n')
-            if line.startswith('#'):
-                continue
-            fields = line.split()
-            if not fields:
-                continue
-            if fields[0] in ('B', 'BUY', 'S', 'SELL'):
-                fields.append('0')
-            rows.append(' '.join(fields) + '\n')
+        with open(arg, 'rt') as stream:
+            for line in stream:
+                line = line.rstrip('\n')
+                if line.startswith('#'):
+                    continue
+                fields = line.split()
+                if not fields:
+                    continue
+                if fields[0] in ('B', 'BUY', 'S', 'SELL'):
+                    fields.append('0')
+                rows.append(' '.join(fields) + '\n')
 
         # Avoid Tabs as they change focus
         trades_input = ''.join(rows)
@@ -84,7 +85,8 @@ def main():
         sys.stdout.write(output)
 
         name, _ = os.path.splitext(arg)
-        open(name + '.txt', 'wt').write(output)
+        with open(name + '.txt', 'wt') as stream:
+            stream.write(output)
 
         if False:
             input()

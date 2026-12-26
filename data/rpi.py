@@ -74,38 +74,38 @@ class RPI:
 
     @staticmethod
     def parse(filename:str, ignore_date:bool=False) -> tuple[list[float], datetime.date]:
-        stream = open(filename, 'rt')
         series:list[float] = []
         next_year = RPI.ref_year
         next_month = 1
         release_date = None
-        for row in csv.reader(stream):
-            assert len(row) == 2
-            label, value = row
-            if label == "Release date":
-                release_date = datetime.datetime.strptime(value, '%d-%m-%Y').date()
-            elif label == "Next release":
-                mo = _next_release_re.match(value)
-                assert mo
-                year = int(mo.group('year'))
-                month = _long_months.index(mo.group('month')) + 1
-                day = int(mo.group('day'))
-                next_release = datetime.date(year, month, day)
-                if datetime.datetime.now(datetime.timezone.utc).date() > next_release and not ignore_date:
-                    logger.warning(f'{filename} has been superseded on {next_release}')
-                    raise OutOfDateError
-            else:
-                mo = _monthly_re.match(label)
-                if not mo:
-                    continue
-                year = int(mo.group('year'))
-                month = _months.index(mo.group('month')) + 1
-                rpi = float(value)
-                assert year == next_year
-                assert month == next_month
-                series.append(rpi)
-                next_year += next_month // 12
-                next_month = next_month % 12 + 1
+        with open(filename, 'rt') as stream:
+            for row in csv.reader(stream):
+                assert len(row) == 2
+                label, value = row
+                if label == "Release date":
+                    release_date = datetime.datetime.strptime(value, '%d-%m-%Y').date()
+                elif label == "Next release":
+                    mo = _next_release_re.match(value)
+                    assert mo
+                    year = int(mo.group('year'))
+                    month = _long_months.index(mo.group('month')) + 1
+                    day = int(mo.group('day'))
+                    next_release = datetime.date(year, month, day)
+                    if datetime.datetime.now(datetime.timezone.utc).date() > next_release and not ignore_date:
+                        logger.warning(f'{filename} has been superseded on {next_release}')
+                        raise OutOfDateError
+                else:
+                    mo = _monthly_re.match(label)
+                    if not mo:
+                        continue
+                    year = int(mo.group('year'))
+                    month = _months.index(mo.group('month')) + 1
+                    rpi = float(value)
+                    assert year == next_year
+                    assert month == next_month
+                    series.append(rpi)
+                    next_year += next_month // 12
+                    next_month = next_month % 12 + 1
         assert release_date is not None
         return series, release_date
 

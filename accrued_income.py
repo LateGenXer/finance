@@ -31,8 +31,9 @@ from report import TextReport
 
 data_dir = os.path.join(os.path.dirname(__file__), 'data')
 tidm_to_isin = {}
-for isin, tidm in csv.reader(open(os.path.join(data_dir, 'tidm.csv'), 'rt')):
-    tidm_to_isin[tidm] = isin
+with open(os.path.join(data_dir, 'tidm.csv'), 'rt') as stream:
+    for isin, tidm in csv.reader(stream):
+        tidm_to_isin[tidm] = isin
 
 
 @dataclasses.dataclass
@@ -268,7 +269,8 @@ def main() -> None:
 
     calculator = Calculator(tax_year_end=tax_year_end)
     for arg in args.filename:
-        calculator.parse(open(arg, 'rt'))
+        with open(arg, 'rt') as stream:
+            calculator.parse(stream)
     calculator.process()
     report = TextReport(sys.stdout)
     calculator.report(report)

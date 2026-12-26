@@ -37,11 +37,13 @@ Please read more [here](https://github.com/LateGenXer/finance/blob/main/accrued_
 st.html("<style>textarea { font-family: monospace !important; font-size: 14px !important; }</style>")
 
 placeholder_filename = os.path.join(os.path.dirname(__file__), '..', 'tests', 'data', 'accrued_income', 'example.csv')
+with open(placeholder_filename, 'rt') as f:
+    placeholder = f.read()
 transactions = st.text_area(
     label="Transactions",
     key='transactions',
     height = 14*20,
-    placeholder=open(placeholder_filename, 'rt').read(),
+    placeholder=placeholder,
     help='[Format specification](https://github.com/LateGenXer/finance/blob/main/accrued_income.md#format)'
 )
 
@@ -51,10 +53,7 @@ transactions = st.text_area(
 #
 
 stream:TextIO
-if transactions:
-    stream = io.StringIO(transactions)
-else:
-    stream = open(placeholder_filename, 'rt')
+stream = io.StringIO(transactions or placeholder)
 
 calculator = Calculator(rpi_series=common.get_latest_rpi())
 

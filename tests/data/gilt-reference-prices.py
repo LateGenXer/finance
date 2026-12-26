@@ -122,21 +122,22 @@ def convert(input, output):
 
     entries.sort(key=operator.itemgetter('Close of Business Date'))
 
-    w = csv.DictWriter(open(output, "wt"), fieldnames, lineterminator='\n')
-    w.writeheader()
-    for entry in entries:
-        entry['Close of Business Date'] = entry['Close of Business Date'].strftime('%d/%m/%Y')
-        entry['Coupon'] = fmt3(entry['Coupon'])
-        entry['Maturity'] = entry['Maturity'].strftime('%d/%m/%Y')
-        if entry['Type'] == 'Strips':
-            entry['Clean Price'] = fmt2(entry['Clean Price'])
-        else:
-            entry['Clean Price'] = fmt6(entry['Clean Price'])
-        entry['Dirty Price'] = fmt6(entry['Dirty Price'])
-        entry['Yield'] = fmt6(entry['Yield'])
-        entry['Mod Duration'] = fmt2(entry['Mod Duration'])
-        entry['Accrued Interest'] = fmt6(entry['Accrued Interest'])
-        w.writerow(entry)
+    with open(output, "wt") as stream:
+        w = csv.DictWriter(stream, fieldnames, lineterminator='\n')
+        w.writeheader()
+        for entry in entries:
+            entry['Close of Business Date'] = entry['Close of Business Date'].strftime('%d/%m/%Y')
+            entry['Coupon'] = fmt3(entry['Coupon'])
+            entry['Maturity'] = entry['Maturity'].strftime('%d/%m/%Y')
+            if entry['Type'] == 'Strips':
+                entry['Clean Price'] = fmt2(entry['Clean Price'])
+            else:
+                entry['Clean Price'] = fmt6(entry['Clean Price'])
+            entry['Dirty Price'] = fmt6(entry['Dirty Price'])
+            entry['Yield'] = fmt6(entry['Yield'])
+            entry['Mod Duration'] = fmt2(entry['Mod Duration'])
+            entry['Accrued Interest'] = fmt6(entry['Accrued Interest'])
+            w.writerow(entry)
 
 
 def main():

@@ -14,13 +14,14 @@ data_dir = os.path.join(os.path.dirname(__file__), 'data')
 
 
 def test_translate():
-    istream = open(os.path.join(data_dir, 'cgtcalculator2cgtcalc-input.tsv'), 'rt')
     ostream = io.StringIO()
 
-    translate(istream, ostream)
+    with open(os.path.join(data_dir, 'cgtcalculator2cgtcalc-input.tsv'), 'rt') as istream:
+        translate(istream, ostream)
 
     output = ostream.getvalue()
-    expected_output = open(os.path.join(data_dir, 'cgtcalculator2cgtcalc-output.tsv'), 'rt').read()
+    with open(os.path.join(data_dir, 'cgtcalculator2cgtcalc-output.tsv'), 'rt') as stream:
+        expected_output = stream.read()
 
     for line, expected_line in zip(output.split('\n'), expected_output.split('\n')):
         assert line == expected_line
@@ -37,5 +38,6 @@ def test_main(monkeypatch, capsys) -> None:
     filename = os.path.join(data_dir, 'cgtcalculator2cgtcalc-input.tsv')
     monkeypatch.setattr(sys, 'argv', ['cgtcalculator2cgtcalc.py', filename])
     main()
-    expected_output = open(os.path.join(data_dir, 'cgtcalculator2cgtcalc-output.tsv'), 'rt').read()
+    with open(os.path.join(data_dir, 'cgtcalculator2cgtcalc-output.tsv'), 'rt') as stream:
+        expected_output = stream.read()
     assert capsys.readouterr().out == expected_output

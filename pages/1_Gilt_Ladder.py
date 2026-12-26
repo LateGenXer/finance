@@ -372,7 +372,8 @@ with tab3:
 
 @st.cache_data(ttl=24*3600)
 def about():
-    return open(os.path.join(os.path.dirname(__file__), '..', 'gilts', 'README.md'), 'rt').read()
+    with open(os.path.join(os.path.dirname(__file__), '..', 'gilts', 'README.md'), 'rt') as stream:
+        return stream.read()
 
 
 with tab4:

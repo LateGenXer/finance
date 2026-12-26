@@ -65,7 +65,8 @@ def translate(istream, ostream):
 
 def main():
     for arg in sys.argv[1:]:
-        translate(open(arg, 'rt'), sys.stdout)
+        with open(arg, 'rt') as stream:
+            translate(stream, sys.stdout)
 
 
 if __name__ == '__main__':

@@ -92,9 +92,8 @@ def download(url:str, filename:str|None=None, ttl:int=0, content_type:str|None=N
     head, tail = os.path.split(filename)
     tid = threading.get_native_id()
     tmp_filename = os.path.join(head, f'.{tail}.{tid}')
-    dst = open(tmp_filename, 'wb')
-    shutil.copyfileobj(src, dst)
-    dst.close()
+    with open(tmp_filename, 'wb') as dst:
+        shutil.copyfileobj(src, dst)
     os.utime(tmp_filename, (src_mtime, src_mtime))
     src.close()
     os.replace(tmp_filename, filename)

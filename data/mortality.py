@@ -61,7 +61,8 @@ def save_npy(dst:str, array:np.ndarray) -> None:
     dirname, basename = os.path.split(dst)
     tid = threading.get_native_id()
     tmp = os.path.join(dirname, f'.{basename}.{tid}')
-    np.save(open(tmp, 'wb'), array)
+    with open(tmp, 'wb') as stream:
+        np.save(stream, array)
     os.replace(tmp, dst)
 
 
@@ -88,7 +89,7 @@ def get_ons_table(basis:str, gender:str) -> Table:
     try:
         if "PYTEST_CURRENT_TEST" in os.environ:
             raise FileNotFoundError
-        stream = open(npy, 'rb')
+        array = np.load(npy)
     except FileNotFoundError:
         if wb is None:
             download(url, filename, ttl=sys.maxsize, content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
@@ -114,8 +115,6 @@ def get_ons_table(basis:str, gender:str) -> Table:
         array /= 100000.0
 
         save_npy(npy, array)
-    else:
-        array = np.load(stream)
 
     table = Table(min_year=min_year, max_year=max_year, min_age=min_age, max_age=max_age, array=array)
 

@@ -252,7 +252,8 @@ def test_cgtcalc_default(production, cgtcalc_page):
     driver.implicitly_wait(30)
 
     filename = os.path.join(data_dir, 'cgtcalc', 'jameshay-example.tsv')
-    transactions = open(filename, 'rt').read()
+    with open(filename, 'rt') as stream:
+        transactions = stream.read()
     textarea = driver.find_element(By.XPATH, "//textarea")
     textarea.send_keys(transactions.replace('\t', ' '))
 
@@ -273,7 +274,8 @@ def test_cgtcalc_default(production, cgtcalc_page):
         from report import HtmlReport
 
         calculator = Calculator()
-        calculator.parse(open(filename, 'rt'))
+        with open(filename, 'rt') as stream:
+            calculator.parse(stream)
         result = calculator.calculate()
         expected_html = io.StringIO()
         report = HtmlReport(expected_html)

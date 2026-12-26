@@ -447,7 +447,8 @@ def main():
     issued = Issued(rpi_series=rpi_series)
     prices = GiltPrices.from_latest(kind='offer') if args.live else GiltPrices.from_last_close()
 
-    schedule_df = schedule_from_csv(open(args.schedule, 'rt'))
+    with open(args.schedule, 'rt') as stream:
+        schedule_df = schedule_from_csv(stream)
     s = list(schedule_df.itertuples(index=False))
     bl = BondLadder(issued, prices, s)
     bl.index_linked = args.index_linked

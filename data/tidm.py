@@ -21,10 +21,11 @@ tidm_csv = os.path.join(data_dir, 'tidm.csv')
 def load() -> dict[str, str]:
     tidms = {}
 
-    for isin, tidm in csv.reader(open(tidm_csv, 'rt')):
-        assert lse.is_isin(isin)
-        assert lse.is_tidm(tidm)
-        tidms[isin] = tidm
+    with open(tidm_csv, 'rt') as stream:
+        for isin, tidm in csv.reader(stream):
+            assert lse.is_isin(isin)
+            assert lse.is_tidm(tidm)
+            tidms[isin] = tidm
 
     return tidms
 

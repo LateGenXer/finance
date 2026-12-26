@@ -67,21 +67,22 @@ def encode_json_result(calculator: Calculator, filename: str) -> None:
             ],
             'total': total,
         })
-    stream = open(filename, 'wt')
-    json.dump(obj, stream, indent=2, cls=JSONEncoder)
-    stream.write('\n')
+    with open(filename, 'wt') as stream:
+        json.dump(obj, stream, indent=2, cls=JSONEncoder)
+        stream.write('\n')
 
 
 def parse_json_result(filename: str) -> dict:
     result = {}
-    for tyr in json.load(open(filename, 'rt'), parse_float=Decimal):
-        tax_year = TaxYear.from_string(tyr['tax_year'])
-        for entry in tyr['entries']:
-            entry['interest_date'] = datetime.date.fromisoformat(entry['interest_date'])
-            entry['transaction_date'] = datetime.date.fromisoformat(entry['transaction_date'])
-            entry['income'] = Decimal(str(entry['income']))
-        tyr['total'] = Decimal(str(tyr['total']))
-        result[tax_year] = tyr
+    with open(filename, 'rt') as stream:
+        for tyr in json.load(stream, parse_float=Decimal):
+            tax_year = TaxYear.from_string(tyr['tax_year'])
+            for entry in tyr['entries']:
+                entry['interest_date'] = datetime.date.fromisoformat(entry['interest_date'])
+                entry['transaction_date'] = datetime.date.fromisoformat(entry['transaction_date'])
+                entry['income'] = Decimal(str(entry['income']))
+            tyr['total'] = Decimal(str(tyr['total']))
+            result[tax_year] = tyr
     return result
 
 

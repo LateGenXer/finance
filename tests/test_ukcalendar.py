@@ -31,7 +31,8 @@ def test_isukbankholiday(year:int, month:int, day:int, result:bool) -> None:
 @pytest.mark.skipif(ci, reason='CI')
 def test_isukbankholiday_gov_api() -> None:
     download('https://www.gov.uk/bank-holidays.json', content_type='application/json')
-    obj = json.load(open('bank-holidays.json', 'rt'))
+    with open('bank-holidays.json', 'rt') as stream:
+        obj = json.load(stream)
     bank_holidays = set()
     min_year = MAXYEAR
     max_year = MINYEAR

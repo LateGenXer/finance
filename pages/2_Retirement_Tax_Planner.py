@@ -97,7 +97,8 @@ devel = False
 if "PYTEST_CURRENT_TEST" not in os.environ:
     if len(sys.argv) == 2:
         devel = True
-        data = open(sys.argv[1], 'rb').read()
+        with open(sys.argv[1], 'rb') as stream:
+            data = stream.read()
         load_state(data, override=False)
     else:
         try:
@@ -118,7 +119,8 @@ for key, value in default_state.items():
 #
 
 def about():
-    return open(os.path.join(os.path.dirname(__file__), '..', 'rtp', 'README.md'), 'rt').read()
+    with open(os.path.join(os.path.dirname(__file__), '..', 'rtp', 'README.md'), 'rt') as stream:
+        return stream.read()
 
 with st.expander("About..."):
     st.markdown(about())

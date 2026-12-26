@@ -697,7 +697,8 @@ def main() -> None:
 
     calculator = Calculator(rounding=args.rounding)
     for filename in args.filename:
-        calculator.parse(open(filename, 'rt'))
+        with open(filename, 'rt') as istream:
+            calculator.parse(istream)
     result = calculator.calculate()
 
     if args.tax_year is not None:

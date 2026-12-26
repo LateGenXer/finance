@@ -51,7 +51,8 @@ def check_text_report(at, filename, rounding, tax_year=None):
     assert text
 
     calculator = Calculator(rounding=rounding)
-    calculator.parse(open(filename, 'rt'))
+    with open(filename, 'rt') as stream:
+        calculator.parse(stream)
     result = calculator.calculate()
 
     if tax_year is not None:
@@ -69,7 +70,8 @@ def test_calculation(at):
 
     # Input transactions
     transactions = at.text_area(key='transactions')
-    transactions.set_value(open(filename, 'rt').read())
+    with open(filename, 'rt') as stream:
+        transactions.set_value(stream.read())
     at.run()
     assert not at.exception
 

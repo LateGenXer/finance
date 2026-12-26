@@ -91,7 +91,6 @@ ignore = [
     "RUF022",  # unsorted-dunder-all
     "SIM102",  # collapsible-if
     "SIM114",  # if-with-identical-branches
-    "SIM115",  # open-file-without-context-manager
     "SIM118",  # in-dict-keys
     "UP017",  # datetime-timezone-utc
     "UP028",  # yield-in-for-loop

@@ -74,9 +74,9 @@ class JSONEncoder(json.JSONEncoder):
 
 def encode_json_result(result:Result, filename:str) -> None:
     obj = list(result.tax_years.values())
-    stream = open(filename, 'wt')
-    json.dump(obj, stream, indent=2, cls=JSONEncoder)
-    stream.write('\n')
+    with open(filename, 'wt') as stream:
+        json.dump(obj, stream, indent=2, cls=JSONEncoder)
+        stream.write('\n')
 
 
 def object_hook(obj:dict) -> dict:
@@ -91,9 +91,10 @@ def object_hook(obj:dict) -> dict:
 
 def parse_json_result(filename:str) -> dict:
     result = {}
-    for tyr in json.load(open(filename, 'rt'), parse_float=Decimal, object_hook=object_hook):
-        tax_year = TaxYear.from_string(tyr['tax_year'])
-        result[tax_year] = tyr
+    with open(filename, 'rt') as stream:
+        for tyr in json.load(stream, parse_float=Decimal, object_hook=object_hook):
+            tax_year = TaxYear.from_string(tyr['tax_year'])
+            result[tax_year] = tyr
     return result
 
 
@@ -107,68 +108,69 @@ def parse_cgtcalculator_result(filename:str) -> dict[TaxYear,dict]:
     result:dict[TaxYear,dict] = {}
 
     tax_year = None
-    for line in open(filename, 'rt'):
-        line = line.rstrip('\n')
+    with open(filename, 'rt') as stream:
+        for line in stream:
+            line = line.rstrip('\n')
 
-        mo = tax_year_section_re.match(line)
-        if mo is not None:
-            tax_year1 = int('20' + mo.group(1))
-            tax_year2 = int('20' + mo.group(2))
-            assert tax_year1 + 1 == tax_year2
-            tax_year = TaxYear(tax_year1, tax_year2)
+            mo = tax_year_section_re.match(line)
+            if mo is not None:
+                tax_year1 = int('20' + mo.group(1))
+                tax_year2 = int('20' + mo.group(2))
+                assert tax_year1 + 1 == tax_year2
+                tax_year = TaxYear(tax_year1, tax_year2)
 
-        mo = disposal_re.match(line)
-        if mo is not None:
-            date = datetime.datetime.strptime(mo.group('date'), '%d/%m/%Y').date()
-            security = mo.group('security')
-            shares = Decimal(mo.group('shares'))
-            price = Decimal(mo.group('price'))
-            proceeds = shares*price
-            gain = Decimal(mo.group('gain').replace(',', ''))
-            assert mo.group('sign') in ('GAIN', 'LOSS')
-            if mo.group('sign') == 'LOSS':
-                gain = -gain
+            mo = disposal_re.match(line)
+            if mo is not None:
+                date = datetime.datetime.strptime(mo.group('date'), '%d/%m/%Y').date()
+                security = mo.group('security')
+                shares = Decimal(mo.group('shares'))
+                price = Decimal(mo.group('price'))
+                proceeds = shares*price
+                gain = Decimal(mo.group('gain').replace(',', ''))
+                assert mo.group('sign') in ('GAIN', 'LOSS')
+                if mo.group('sign') == 'LOSS':
+                    gain = -gain
 
-            disposal = {
-                'date': date,
-                'security': security,
-                'shares': shares,
-                'proceeds': proceeds,
-                'gain': gain
-            }
-
-            assert tax_year is not None
-
-            try:
-                tyr = result[tax_year]
-            except KeyError:
-                tyr = {
-                    'tax_year': f'{tax_year1}/{tax_year2}',
-                    'disposals': [],
-                    'proceeds': None,
-                    'costs': None,
-                    'gains': Decimal(0),
-                    'losses': Decimal(0),
+                disposal = {
+                    'date': date,
+                    'security': security,
+                    'shares': shares,
+                    'proceeds': proceeds,
+                    'gain': gain
                 }
-                result[tax_year] = tyr
-            tyr['disposals'].append(disposal)
 
-        mo = tax_return_1_re.match(line)
-        if mo is not None:
-            tax_year1 = int('20' + mo.group('year1'))
-            tax_year2 = int('20' + mo.group('year2'))
-            tax_year = TaxYear(tax_year1, tax_year2)
-            tyr = result[tax_year]
-            tyr["proceeds"] = Decimal(mo.group('proceeds').replace(',', ''))
-            tyr["costs"] = Decimal(mo.group('costs').replace(',', ''))
-        mo = tax_return_2_re.match(line)
-        if mo is not None:
-            tax_year1 = int('20' + mo.group('year1'))
-            tax_year2 = int('20' + mo.group('year2'))
-            tax_year = TaxYear(tax_year1, tax_year2)
-            tyr = result[tax_year]
-            tyr["gains"] = Decimal(mo.group('gains').replace(',', ''))
-            tyr["losses"] = Decimal(mo.group('losses').replace(',', ''))
+                assert tax_year is not None
+
+                try:
+                    tyr = result[tax_year]
+                except KeyError:
+                    tyr = {
+                        'tax_year': f'{tax_year1}/{tax_year2}',
+                        'disposals': [],
+                        'proceeds': None,
+                        'costs': None,
+                        'gains': Decimal(0),
+                        'losses': Decimal(0),
+                    }
+                    result[tax_year] = tyr
+                tyr['disposals'].append(disposal)
+
+            mo = tax_return_1_re.match(line)
+            if mo is not None:
+                tax_year1 = int('20' + mo.group('year1'))
+                tax_year2 = int('20' + mo.group('year2'))
+                tax_year = TaxYear(tax_year1, tax_year2)
+                tyr = result[tax_year]
+                tyr["proceeds"] = Decimal(mo.group('proceeds').replace(',', ''))
+                tyr["costs"] = Decimal(mo.group('costs').replace(',', ''))
+            mo = tax_return_2_re.match(line)
+            if mo is not None:
+                tax_year1 = int('20' + mo.group('year1'))
+                tax_year2 = int('20' + mo.group('year2'))
+                tax_year = TaxYear(tax_year1, tax_year2)
+                tyr = result[tax_year]
+                tyr["gains"] = Decimal(mo.group('gains').replace(',', ''))
+                tyr["losses"] = Decimal(mo.group('losses').replace(',', ''))
 
     for tyr in result.values():
         disposals = tyr['disposals']
@@ -210,19 +212,20 @@ def read_test_annotations(filename:str) -> tuple[set[str], type[BaseException]|N
     rounding = True
 
     warning_prefix = '# WARNING: '
-    for line in open(filename, 'rt'):
-        line = line.rstrip('\n')
-        if line.startswith(warning_prefix):
-            warning = line[len(warning_prefix):]
-            expected_warnings.add(warning)
-        if line == '# NOT_IMPLEMENTED_ERROR':
-            raises = NotImplementedError
-        if line == '# ASSERTION_ERROR':
-            raises = AssertionError
-        if line == '# VALUE_ERROR':
-            raises = ValueError
-        if line == '# NO_ROUNDING':
-            rounding = False
+    with open(filename, 'rt') as stream:
+        for line in stream:
+            line = line.rstrip('\n')
+            if line.startswith(warning_prefix):
+                warning = line[len(warning_prefix):]
+                expected_warnings.add(warning)
+            if line == '# NOT_IMPLEMENTED_ERROR':
+                raises = NotImplementedError
+            if line == '# ASSERTION_ERROR':
+                raises = AssertionError
+            if line == '# VALUE_ERROR':
+                raises = ValueError
+            if line == '# NO_ROUNDING':
+                rounding = False
 
     return expected_warnings, raises, rounding
 
@@ -300,7 +303,8 @@ def test_filter_tax_year(filename:str) -> None:
     calculator = Calculator(rounding=rounding)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        calculator.parse(open(filename, 'rt'))
+        with open(filename, 'rt') as stream:
+            calculator.parse(stream)
         result = calculator.calculate()
 
     for tax_year in result.tax_years:
@@ -338,7 +342,8 @@ def test_report_html(filename:str) -> None:
     calculator = Calculator(rounding=rounding)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        calculator.parse(open(filename, 'rt'))
+        with open(filename, 'rt') as stream:
+            calculator.parse(stream)
         result = calculator.calculate()
 
     html = io.StringIO()

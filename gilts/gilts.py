@@ -451,15 +451,16 @@ class Issued:
 
     @staticmethod
     def _parse_xml(filename):
-        stream = open(filename, 'rt')
-        tree = xml.etree.ElementTree.parse(stream)
+        with open(filename, 'rt') as stream:
+            tree = xml.etree.ElementTree.parse(stream)
         root = tree.getroot()
         for node in root:
             yield node.attrib
 
     @staticmethod
     def _parse_csv(filename):
-        entries = list(csv.DictReader(open(filename, 'rt')))
+        with open(filename, 'rt') as stream:
+            entries = list(csv.DictReader(stream))
         for entry in entries:
             if entry['BASE_RPI_87']:
                 issue_date = Issued._parse_date(entry['FIRST_ISSUE_DATE'])
@@ -550,7 +551,8 @@ class GiltPrices:
         if filename is None:
             entries = cls._download()
         else:
-            entries = csv.DictReader(open(filename, 'rt'))
+            with open(filename, 'rt') as stream:
+                entries = list(csv.DictReader(stream))
 
         prices = cls()
         for entry in entries:
@@ -601,7 +603,8 @@ class GiltPrices:
     def _download():
         filename = os.path.join(os.path.dirname(__file__), 'gilts-closing-prices.csv')
         download(pages_url + 'gilts-closing-prices.csv', filename)
-        return list(csv.DictReader(open(filename, 'rt')))
+        with open(filename, 'rt') as stream:
+            return list(csv.DictReader(stream))
 
     def lookup_tidm(self, isin):
         return self.tidms[isin]

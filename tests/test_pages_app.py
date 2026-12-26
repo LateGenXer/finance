@@ -46,7 +46,8 @@ def test_accrued_income_default() -> None:
 
 def test_accrued_income_transactions() -> None:
     at = run_page('pages/4_Accrued_Income_Calculator.py')
-    transactions = open(os.path.join(data_dir, 'accrued_income', 'saim4130-example1.csv'), 'rt').read()
+    with open(os.path.join(data_dir, 'accrued_income', 'saim4130-example1.csv'), 'rt') as stream:
+        transactions = stream.read()
     at.text_area(key='transactions').set_value(transactions)
     at.run()
     assert not at.exception
