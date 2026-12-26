@@ -31,7 +31,7 @@ jobs:
       with:
         fetch-depth: 1
     - run: sudo apt-get update -qq
-    - run: sudo apt-get install -qq -y --no-install-recommends coinor-cbc tidy $(cat packages.txt)
+    - run: xargs -a packages.txt sudo apt-get install -qq -y --no-install-recommends coinor-cbc tidy
     - uses: actions/setup-python@v7
     - uses: astral-sh/setup-uv@v7
       with:
