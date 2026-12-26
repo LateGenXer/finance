@@ -114,7 +114,7 @@ def test_variable_eq():
     x = lp.LpVariable("x")
     prob = lp.LpProblem()
     if not pulp:
-        assert (x == x) is True
+        assert (x == x) is True  # noqa: PLR0124
     prob += True
     prob += x == xv
     prob += x
@@ -204,7 +204,7 @@ def test_duplicate_vars():
 
     y = lp.LpVariable("x", yv)
     prob += x - y == 0
-    with pytest.raises(Exception):
+    with pytest.raises(Exception, match="'x'"):
         prob.checkDuplicateVars()
 
 

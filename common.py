@@ -109,7 +109,7 @@ def plot_yield_curve(df, yTitle, ySeries='Yield', cSeries='TIDM', ois=None):
 
     xAxisValues = [0, 1, 2, 3, 5, 10, 15, 30, 50]
 
-    maxMaturity = int(math.ceil(df['Maturity'].max()))
+    maxMaturity = math.ceil(df['Maturity'].max())
     for v in xAxisValues[1:]:
         xDomainMax = v
         if v >= maxMaturity:
@@ -119,8 +119,8 @@ def plot_yield_curve(df, yTitle, ySeries='Yield', cSeries='TIDM', ois=None):
 
     xScale = alt.Scale(zero=True, domain=[0, xDomainMax])
     xAxis = alt.Axis(format=".2~f", values=xAxisValues, title="Maturity (years)")
-    yDomainMin = min(int(math.floor(df[ySeries].min())), 0)
-    yDomainMax = int(math.ceil(df[ySeries].max() + 0.25))
+    yDomainMin = min(math.floor(df[ySeries].min()), 0)
+    yDomainMax = math.ceil(df[ySeries].max() + 0.25)
     yScale = alt.Scale(zero=True, domain=[yDomainMin, yDomainMax])
     yAxis = alt.Axis(format=".2~f", values=list(range(yDomainMin, yDomainMax + 1)), title=yTitle)
 

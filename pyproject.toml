@@ -79,26 +79,16 @@ ignore = [
 
     # Violated when updating to ruff 0.17, whose defaults check for much more.
     # Fix and remove one at a time.
-    "B006",  # mutable-parameter-default
-    "B017",  # assert-raises-exception-or-base-exception
     "C408",  # unnecessary-collection-call
     "FLY002",  # unnecessary-str-join
     "I001",  # unsorted-imports
-    "LOG009",  # logging-warn-constant
-    "PERF102",  # incorrect-dict-iterator
     "PIE804",  # unnecessary-dict-kwargs
     "PIE808",  # unnecessary-range-start
-    "PLR0124",  # comparison-with-itself
     "PLR0402",  # manual-from-import
     "PLR1711",  # useless-return
     "PLR1716",  # boolean-chained-comparison
-    "PT014",  # pytest-duplicate-parametrize-test-cases
     "PYI041",  # redundant-numeric-union
-    "RUF012",  # mutable-class-default
     "RUF022",  # unsorted-dunder-all
-    "RUF032",  # decimal-from-float-literal
-    "RUF046",  # unnecessary-cast-to-int
-    "RUF059",  # unused-unpacked-variable
     "SIM102",  # collapsible-if
     "SIM114",  # if-with-identical-branches
     "SIM115",  # open-file-without-context-manager

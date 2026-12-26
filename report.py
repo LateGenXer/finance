@@ -37,7 +37,7 @@ class Report(ABC):
 
     @staticmethod
     def format(field:Any) -> str:
-        if field is None or field != field:
+        if field is None or field != field:  # noqa: PLR0124 (NaN)
             return ''
         elif isinstance(field, (float, decimal.Decimal)):
             return f'{field:f}'
@@ -286,7 +286,7 @@ th, td {
 
 
 # https://py-pdf.github.io/fpdf2/Logging.html
-logging.getLogger('fontTools.subset').level = logging.WARN
+logging.getLogger('fontTools.subset').level = logging.WARNING
 
 
 # https://py-pdf.github.io/fpdf2/

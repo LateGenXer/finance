@@ -128,7 +128,7 @@ class Calculator:
             accrued_interest_str = entry['AccruedInterest']
             if accrued_interest_str:
                 accrued_interest = round(Decimal(accrued_interest_str), 2)
-                if abs(accrued_interest - expected_accrued_interest) > Decimal(.01):
+                if abs(accrued_interest - expected_accrued_interest) > Decimal('.01'):
                     warnings.warn(f'{settlement_date}, {units} x {gilt.short_name()}, {div}: expected accrued interest of {expected_accrued_interest}, got {accrued_interest}\n')
             else:
                 accrued_interest = round(expected_accrued_interest, 2)

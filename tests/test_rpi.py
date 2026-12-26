@@ -61,4 +61,4 @@ def test_rpi_latest() -> None:
 def test_rpi_superseded() -> None:
     filename = os.path.join(os.path.dirname(__file__), 'data', 'rpi-series-20231115.csv')
     with pytest.raises(OutOfDateError):
-        series, release_date = RPI.parse(filename)
+        RPI.parse(filename)

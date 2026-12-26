@@ -310,7 +310,7 @@ def test_filter_tax_year(filename:str) -> None:
         assert tax_year in filtered_result.tax_years
         assert filtered_result.tax_years[tax_year] == result.tax_years[tax_year]
 
-        for security, table in filtered_result.section104_tables.items():
+        for table in filtered_result.section104_tables.values():
             assert table
             pool_cost = Decimal(0)
             pool_shares = Decimal(0)

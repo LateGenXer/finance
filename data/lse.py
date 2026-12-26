@@ -256,7 +256,7 @@ def get_latest_gilt_prices(skip_unpriced:bool=True) -> tuple[datetime.datetime, 
 def main() -> None:
     logging.basicConfig(format='%(asctime)s %(name)s %(levelname)s %(message)s', level=logging.INFO)
 
-    dt, content = get_latest_gilt_prices()
+    _, content = get_latest_gilt_prices()
 
     isins = set()
     latestclosedate = datetime.date(datetime.MINYEAR, 1, 1)

@@ -18,6 +18,7 @@ import xml.etree.ElementTree
 
 from zoneinfo import ZoneInfo
 from pprint import pp
+from typing import ClassVar
 
 from download import download
 from environ import pages_url
@@ -473,7 +474,7 @@ class Issued:
         return datetime.datetime.fromisoformat(string).date()
 
     _coupon_re = re.compile(r'^(?:(?P<units>[0-9]+) ?)?(?P<fraction>|[½¼¾⅛⅜⅝⅞]|\b1/2|\b[13]/4|\b[1357]/8)%? ')
-    _fractions = {
+    _fractions: ClassVar[dict[str, float]] = {
         '':    0.000,
 
         '⅛':   0.125,

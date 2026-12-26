@@ -69,7 +69,7 @@ def test_get_instrument_data_error() -> None:
 
 @pytest.mark.live
 def test_get_latest_gilt_prices() -> None:
-    dt, content = lse.get_latest_gilt_prices()
+    _, content = lse.get_latest_gilt_prices()
     for instrument in content:
         assert 'isin' in instrument
         assert 'tidm' in instrument

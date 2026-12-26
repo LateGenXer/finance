@@ -33,7 +33,7 @@ class FakeSession:
         self.pricing: dict[str, dict] = {}
         self.searches = 0
 
-    def add(self, isin:str, tidm:str, price:str|None='99.50', issuer:str='TRIH', tags:list[str]|None=['Gilts'], **pricing:str|None) -> None:
+    def add(self, isin:str, tidm:str, price:str|None='99.50', issuer:str='TRIH', tags:tuple[str, ...]|None=('Gilts',), **pricing:str|None) -> None:
         self.instruments.append({
             'type': 'instrument',
             'isin': isin,
