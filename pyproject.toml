@@ -112,6 +112,10 @@ ignore = [
 [tool.ruff.format]
 quote-style = "single"
 
+[tool.codespell]
+# Office for National Statistics, Overnight Index Swap, and part of a URL
+ignore-words-list = "ons,ois,implementors"
+
 [tool.mypy]
 check_untyped_defs = true
 

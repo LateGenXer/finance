@@ -75,7 +75,7 @@ Notes:
 2. notional distribution is, for example, reinvested dividends in accumulation class of UK Authorized Investments Funds, or Excess Reportable Income in Offshore Funds
 3. _holding_ and _group2-holding_ fields are used for consistency check  and have no bearing on calculated gains/losses.
 4. To ensure notional dividends and equalization payments are assigned to the right disposals, it is imperative that the _ex-dividend-date_ is used for these transactions, and not the distribution date.  For Excess Reportable Income use the day after the end of the reporting period, and not the fund distribution date.  See [Which date to use](#which-date-to-use) below.
-5. For example, _10_ for a 10-for-1 stock split, _0.1_ for a 1-for-10 reverse stock split; for [CGTCalculator compatibiliy](https://www.cgtcalculator.com/instructions.htm#restructuring).
+5. For example, _10_ for a 10-for-1 stock split, _0.1_ for a 1-for-10 reverse stock split; for [CGTCalculator compatibility](https://www.cgtcalculator.com/instructions.htm#restructuring).
 6. Unlike the _price_ field of `BUY`/`SELL` transactions, which is the price _per share_, the _total-income_ and _total-equalisation_ fields of `DIVIDEND`/`CAPRETURN` transactions are the _total_ amounts in pounds across your whole holding, and _not_ the per share rates.  See [Notional distributions and equalisation](#notional-distributions-and-equalisation) below.
 
 Empty lines or lines starting with `#` are ignored.

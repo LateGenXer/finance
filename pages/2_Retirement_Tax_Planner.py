@@ -91,7 +91,7 @@ def load_state(data:bytes, override:bool) -> None:
             st.warning(f"Unexpected parameter {key}={value!r}", icon="⚠️")
 
 
-# Allow to override initial state on development enviroments
+# Allow to override initial state on development environments
 
 devel = False
 if "PYTEST_CURRENT_TEST" not in os.environ:
@@ -161,11 +161,11 @@ with st.form(key='form'):
 If pension funds have been accessed as tax-free-allowance or moved into flexi-access drawdown then the appropriate fields in the _Post-retirement_ tab should be filled in.
 """
 
-        db_payments_help = """Yearly payment made by Defined Benefit pension schemes(s).  Payments from multiple pension schemes can be entered seperated by semi-colons (;).
+        db_payments_help = """Yearly payment made by Defined Benefit pension schemes(s).  Payments from multiple pension schemes can be entered separated by semi-colons (;).
 
 Payments are assumed to increase in line with inflation.
 """
-        db_ages_help = "Age(s) the DB pension scheme(s) start paying.  Ages of multiple pension schemes can be entered seperated by semi-colons (;)."
+        db_ages_help = "Age(s) the DB pension scheme(s) start paying.  Ages of multiple pension schemes can be entered separated by semi-colons (;)."
 
         with col1:
             st.subheader('You')
@@ -214,7 +214,7 @@ Payments are assumed to increase in line with inflation.
             st.checkbox("Marriage Allowance", key="marriage_allowance", disabled=single, help='\n'.join([
                 "Transfer the Marriage Allowance from your partner to you.",
                 "",
-                "This will enforce the [applicable rules](https://www.gov.uk/marriage-allowance#who-can-apply) and might end up constraining the retirement income to ensure income stays withing basic rate.",
+                "This will enforce the [applicable rules](https://www.gov.uk/marriage-allowance#who-can-apply) and might end up constraining the retirement income to ensure income stays within basic rate.",
             ]))
 
         with col3:
@@ -258,7 +258,7 @@ This is equivalent to the old Lifetime Allowance percentage.
                 "Allow additional SIPP contributions funded by unearned income, on top of regular contributions.",
                 "",
                 "Care is taken to follow the [pension tax-free cash recycling rules](https://www.gov.uk/hmrc-internal-manuals/pensions-tax-manual/ptm133800) by limiting total contributions to 130% of the regular contributions.",
-                "This is not necessarily optimal, but is easy to model and it should be resonably safe.",
+                "This is not necessarily optimal, but is easy to model and it should be reasonably safe.",
                 "",
                 "Still contributions should be checked with utmost care and advice taken before following such plan.",
             ]))

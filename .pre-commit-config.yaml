@@ -20,6 +20,11 @@ repos:
   rev: v0.17.8
   hooks:
   - id: ruff-check
+- repo: https://github.com/codespell-project/codespell
+  rev: v2.4.3
+  hooks:
+  - id: codespell
+    exclude: ^(tests/data/|data/.*\.csv$|uv\.lock$|LICENSE$)
 - repo: local
   hooks:
   - id: mypy

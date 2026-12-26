@@ -294,7 +294,7 @@ def main() -> None:
         isins.add(isin)
         latestclosedate = max(latestclosedate, lastclosedate)
 
-    # LSE sometimes gives incomplete data when ongoing maitenance
+    # LSE sometimes gives incomplete data when ongoing maintenance
     from gilts.gilts import Issued
     issued = Issued(csv_filename = os.path.join(os.path.dirname(__file__), 'dmo_issued.csv'), rpi_series=None)
     from ukcalendar import next_business_day

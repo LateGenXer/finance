@@ -160,7 +160,7 @@ class Calculator:
         for value, volume in self.prizes:
             assert value % 25 == 0
 
-            # The PMF of all prizes of equal value is given by the Bernoulli distribuion
+            # The PMF of all prizes of equal value is given by the Bernoulli distribution
             pmf1 = np.zeros(N)
             for k in range(0, min(N // value, 12*volume) + 1):
                 pmf1[k * value // 25] = binomial(k, 12*volume, p)
