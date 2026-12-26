@@ -36,7 +36,7 @@ def at(request, monkeypatch):
     else:
         # Don't reuse the fake rate
         st.cache_data.clear()
-    at = AppTest.from_file("Home.py", default_timeout=default_timeout)
+    at = AppTest.from_file("../Home.py", default_timeout=default_timeout)
     at.switch_page('pages/6_Net_Yields.py')
     at.run()
     assert not at.exception

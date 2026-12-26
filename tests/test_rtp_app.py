@@ -17,7 +17,7 @@ except ImportError:
 
 @pytest.fixture(scope="function")
 def at():
-    at = AppTest.from_file("Home.py", default_timeout=30)
+    at = AppTest.from_file("../Home.py", default_timeout=30)
     at.switch_page('pages/2_Retirement_Tax_Planner.py')
     at.run()
     return at
@@ -134,21 +134,22 @@ def test_upload(at, overrides, warning):
         assert len(warnings(at, text)) == (text == warning)
 
 
-def test_upload_once(at, submit):
+def test_upload_once(at):
     # An uploaded file must not override subsequent edits on re-runs
     params = load_params(retirement_year=2040)
     at.file_uploader[0].upload('rtp.json', json.dumps(params).encode('utf-8'), 'application/json')
     at.run()
     assert at.number_input(key="retirement_year").value == 2040
     at.number_input(key="retirement_year").set_value(2050)
-    submit.click()
+    # The upload re-ran the page, so look the button up again
+    at.button[0].click()
     at.run()
     assert not at.exception
     assert at.number_input(key="retirement_year").value == 2050
 
 
 def devel_apptest():
-    at = AppTest.from_file("Home.py", default_timeout=30)
+    at = AppTest.from_file("../Home.py", default_timeout=30)
     at.switch_page('pages/2_Retirement_Tax_Planner.py')
     at.run()
     assert not at.exception

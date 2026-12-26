@@ -21,7 +21,7 @@ data_dir = os.path.join(os.path.dirname(__file__), 'data')
 
 
 def run_page(page:str|None=None) -> AppTest:
-    at = AppTest.from_file("Home.py", default_timeout=default_timeout)
+    at = AppTest.from_file("../Home.py", default_timeout=default_timeout)
     if page is not None:
         at.switch_page(page)
     at.run()

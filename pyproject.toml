@@ -5,9 +5,7 @@ description = "LateGenXer's financial tools."
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-    "streamlit ~= 1.57.0",
-    # Streamlit 1.57's gzip middleware is incompatible with Starlette 1.8+
-    "starlette < 1.8",
+    "streamlit ~= 1.69.0",
     "matplotlib ~= 3.9",
     "pandas ~= 2.3",
     "scipy ~= 1.16",

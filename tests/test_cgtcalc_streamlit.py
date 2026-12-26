@@ -27,7 +27,7 @@ default_timeout = 10
 
 @pytest.fixture(scope="function")
 def at():
-    at = AppTest.from_file("Home.py", default_timeout=default_timeout)
+    at = AppTest.from_file("../Home.py", default_timeout=default_timeout)
     at.switch_page('pages/3_CGT_Calculator.py')
     at.run()
     assert not at.exception

@@ -8,7 +8,7 @@ except ImportError:
 
 @pytest.fixture(scope="function")
 def at():
-    at = AppTest.from_file("rtp/app.py", default_timeout=10)
+    at = AppTest.from_file("../rtp/app.py", default_timeout=10)
     at.run()
     return at
 

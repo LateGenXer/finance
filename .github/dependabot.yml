@@ -12,10 +12,6 @@ updates:
     groups:
       python:
         update-types: ["minor", "patch"]
-    ignore:
-      # See pyproject.toml
-      - dependency-name: "starlette"
-        versions: [">=1.8"]
   - package-ecosystem: "pre-commit"
     directory: "/"
     schedule:
