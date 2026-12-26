@@ -7,20 +7,20 @@ export GIT_AUTHOR_EMAIL="127238994+LateGenXer@users.noreply.github.com"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME"
 export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
 
-files="data/dmo_issued.csv data/tidm.csv"
+set -- data/dmo_issued.csv data/tidm.csv
 
-git diff --exit-code -- $files
+git diff --exit-code -- "$@"
 
 python3 -m data.dmo_issued
 python3 -m data.tidm
 
-if ! git diff --exit-code -- $files
+if ! git diff --exit-code -- "$@"
 then
-	for file in $files
+	for file in "$@"
 	do
-		if ! git diff --exit-code -- $file
+		if ! git diff --exit-code -- "$file"
 		then
-			git commit -m "Update $file." -- $file
+			git commit -m "Update $file." -- "$file"
 		fi
 	done
 	if [ "$GITHUB_REF" = 'refs/heads/main' ]
