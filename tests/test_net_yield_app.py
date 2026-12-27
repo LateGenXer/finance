@@ -25,7 +25,7 @@ default_timeout = 30
 # Fixed SONIA rate, to avoid accessing Bank of England's website
 def fake_get(url, **kwargs):
     assert 'SeriesCodes=IUDSOIA' in url
-    return types.SimpleNamespace(ok=True, text='DATE,IUDSOIA\n01 Dec 2026,3.7283\n')
+    return types.SimpleNamespace(raise_for_status=lambda: None, text='DATE,IUDSOIA\n01 Dec 2026,3.7283\n')
 
 
 @pytest.fixture(scope="function")
@@ -40,6 +40,30 @@ def at(request, monkeypatch):
     at.run()
     assert not at.exception
     return at
+
+
+@pytest.mark.parametrize('response', [
+    types.SimpleNamespace(raise_for_status=lambda: None, text='DATE,IUDSOIA\n'),
+    types.SimpleNamespace(raise_for_status=lambda: None, text='<html></html>'),
+    requests.ConnectionError(),
+])
+def test_no_sonia_rate(monkeypatch, response):
+    def get(url, **kwargs):
+        if isinstance(response, Exception):
+            raise response
+        return response
+    monkeypatch.setattr(requests, 'get', get)
+    st.cache_data.clear()
+    at = AppTest.from_file("../Home.py", default_timeout=default_timeout)
+    at.switch_page('pages/6_Net_Yields.py')
+    at.run()
+    assert not at.exception
+    assert not any(at.dataframe[0].value['Instrument'].str.contains('MMF'))
+    # Failures should not be cached
+    monkeypatch.setattr(requests, 'get', fake_get)
+    at.run()
+    assert not at.exception
+    assert any(at.dataframe[0].value['Instrument'].str.contains('MMF'))
 
 
 def test_run(at):

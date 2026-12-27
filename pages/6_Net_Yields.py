@@ -75,7 +75,7 @@ cgt_rate = cgt_rates[0] if marginal_income_tax <= 0.20 else cgt_rates[1]
 
 # https://www.bankofengland.co.uk/boeapps/database/help.asp?Back=Y&Highlight=CSV#CSV
 @st.cache_data(ttl=8*60*60, show_spinner='Getting latest SONIA rate.')
-def latest_sonia_rate():
+def latest_sonia_rate() -> tuple[float, datetime.date]:
     logger.info('Getting latest SONIA rate.')
 
     rate = math.nan
@@ -86,10 +86,13 @@ def latest_sonia_rate():
     url = f'http://www.bankofengland.co.uk/boeapps/database/_iadb-FromShowColumns.asp?csv.x=yes&SeriesCodes={series}&UsingCodes=Y&CSVF=TN&Datefrom={date_from:%d/%b/%Y}&Dateto=now'
     headers = {'user-agent': 'Mozilla/5.0'}
     r = requests.get(url, headers=headers)
-    if r.ok:
-        for row in csv.DictReader(io.StringIO(r.text)):
-            date = datetime.datetime.strptime(row['DATE'], '%d %b %Y').date()
-            rate = float(row[series])
+    r.raise_for_status()
+    for row in csv.DictReader(io.StringIO(r.text)):
+        date = datetime.datetime.strptime(row['DATE'], '%d %b %Y').date()
+        rate = float(row[series])
+    if date is None:
+        # Raise, as exceptions are not cached
+        raise ValueError('No SONIA rate')
 
     # Scale from percentage
     rate *= .01
@@ -101,8 +104,8 @@ def latest_sonia_rate():
     return rate, date
 
 
-@st.cache_data(ttl=24*60*60)
-def latest_premium_bonds_rate(show_spinner='Getting latest NS&I Premium Bonds prizes.'):
+@st.cache_data(ttl=24*60*60, show_spinner='Getting latest NS&I Premium Bonds prizes.')
+def latest_premium_bonds_rate() -> tuple[float, str]:
     logger.info('Getting latest NS&I Premium Bonds prizes.')
     amount = 50000
     calculator = nsandi_premium_bonds.Calculator.from_latest()
@@ -128,18 +131,25 @@ if index_linked is None:
 
 premium_bonds_rate, premium_bonds_desc = latest_premium_bonds_rate()
 
-sonia_rate, sonia_date = latest_sonia_rate()
+try:
+    sonia_rate, sonia_date = latest_sonia_rate()
+except (requests.RequestException, KeyError, ValueError):
+    logger.exception('Failed to get latest SONIA rate.')
+    sonia_rate = math.nan
+    mmf_footnote = 'GBP Money Market Fund (MMF) yields are not shown, as the [SONIA interest rate benchmark](https://www.bankofengland.co.uk/markets/sonia-benchmark) is currently unavailable.'
+else:
+    mmf_footnote = f'GBP Money Market Fund (MMF) gross yield is based from [SONIA interest rate benchmark](https://www.bankofengland.co.uk/markets/sonia-benchmark) from {sonia_date.day} {sonia_date:%B} {sonia_date.year}, ignoring fees.'
 
 if not index_linked:
     data.append(("Premium bonds⁴", '', '', premium_bonds_rate, premium_bonds_rate, 1.0/12.0))
 
-
-    data.append(('GBP MMF - Income⁵', '', '', sonia_rate, sonia_rate * (1 - marginal_income_tax), 1.5/12.0))
-    data.append(('GBP MMF - Capital Gain⁶', '', '', sonia_rate, sonia_rate * (1 - cgt_rate), 1.5/12.0))
+    if not math.isnan(sonia_rate):
+        data.append(('GBP MMF - Income⁵', '', '', sonia_rate, sonia_rate * (1 - marginal_income_tax), 1.5/12.0))
+        data.append(('GBP MMF - Capital Gain⁶', '', '', sonia_rate, sonia_rate * (1 - cgt_rate), 1.5/12.0))
 
     # https://www.amundietf.co.uk/en/professional/products/fixed-income/amundi-smart-overnight-return-ucits-etf-gbp-hedged-acc/lu1230136894
     # https://www.gov.uk/tax-on-dividends#how-much-tax-you-pay
-    if not production:
+    if not production and not math.isnan(sonia_rate):
         dividend_tax = {
             0.00: 0.1075,
             0.20: 0.1075,
@@ -174,6 +184,7 @@ if index_linked is None and implied_inflation:
 
 
 issued = common.get_issued_gilts(rpi_series)
+assert issued.close_date is not None
 
 
 if int(st.query_params.get("latest", "0")) != 0:
@@ -201,6 +212,7 @@ for g in issued.filter(index_linked=index_linked, settlement_date=settlement_dat
     transactions = []
     purchase_price = qt*dirty_price + tc
     if index_linked:
+        assert isinstance(g, IndexLinkedGilt)
         purchase_price /= g.index_ratio(settlement_date)
     transactions.append((settlement_date, -purchase_price))
 
@@ -213,12 +225,14 @@ for g in issued.filter(index_linked=index_linked, settlement_date=settlement_dat
             tax_rate += .04
         net_interest = qt*v - qt*(v - accrued_interest)*tax_rate
         if index_linked:
+            assert isinstance(g, IndexLinkedGilt)
             net_interest /= g.index_ratio(d)
         transactions.append((d, net_interest))
-        accrued_interest = 0
+        accrued_interest = 0.0
     d, v = cf[-1]
     redemption_value = qt*v
     if index_linked:
+        assert isinstance(g, IndexLinkedGilt)
         redemption_value /= g.index_ratio(d)
     transactions.append((d, redemption_value))
 
@@ -237,7 +251,7 @@ prices_date = prices_date.astimezone(ZoneInfo("Europe/London"))
 
 gilts_footnote = f'Gilt prices from {prices_date.date()}, based on gilts in issue on the close of {issued.close_date}.'
 if index_linked is not False:
-    gilts_footnote += f'  Using RPI published on {issued.rpi_series.release_date}.'
+    gilts_footnote += f'  Using RPI published on {rpi_series.release_date}.'
 
 
 #
@@ -279,7 +293,7 @@ with st.expander('Notes'):
 2. Net yield deducts tax but ignores the [Personal Savings Allowance](https://www.gov.uk/apply-tax-free-interest-on-savings#personal-savings-allowance) and the [Capital Gains Tax allowance](https://www.gov.uk/capital-gains-tax/allowances).
 3. Equivalent gross yield is the standard cash savings account interest necessary to yield the same net yield.
 4. Premium Bonds' yield is the [median](https://www.moneysavingexpert.com/savings/premium-bonds/#tips-3) interest rate for a £50k investment, based on the [{premium_bonds_desc}](https://www.nsandi.com/get-to-know-us/monthly-prize-allocation).
-5. GBP Money Market Fund (MMF) gross yield is based from [SONIA interest rate benchmark](https://www.bankofengland.co.uk/markets/sonia-benchmark) from {sonia_date.day} {sonia_date:%B} {sonia_date.year}, ignoring fees.
+5. {mmf_footnote}
 6. GBP MMF _Capital Gain_ figure assumes funds are held for a short time, without overlapping income distribution or [Excess Reportable Income (ERI)](https://www.gov.uk/government/publications/offshore-funds-self-assessment-helpsheet-hs265/hs265-offshore-funds), therefore being only liable for Capital Gains Tax.
 7. {gilts_footnote}
 """)
