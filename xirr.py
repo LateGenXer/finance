@@ -24,7 +24,7 @@ def _periods(dates:Sequence[datetime.date], period:float) -> np.ndarray:
     assert (dates_array[:-1] <= dates_array[1:]).all()
     periods = (dates_array - dates_array[0]) / np.timedelta64(1, 'D')
     periods /= period
-    return periods
+    return np.asarray(periods, dtype=np.float64)
 
 
 def xnpv(rate:float, values:Sequence[SupportsFloat], dates:Sequence[datetime.date], period:float=365.25) -> float:
@@ -32,7 +32,7 @@ def xnpv(rate:float, values:Sequence[SupportsFloat], dates:Sequence[datetime.dat
     values_array = np.asarray(values, dtype=np.float64)
     periods = _periods(dates, period)
     discount_factor = 1.0 / (1.0 + rate)
-    return np.dot(values_array, discount_factor ** periods)
+    return float(np.dot(values_array, discount_factor ** periods))
 
 
 def xirr(values:Sequence[SupportsFloat], dates:Sequence[datetime.date], guess:float=0.1, secant:bool=False, period:float=365.25) -> float:
@@ -47,7 +47,7 @@ def xirr(values:Sequence[SupportsFloat], dates:Sequence[datetime.date], guess:fl
     def fn(df:float) -> float:
         if df <= 0.0:
             return -math.inf
-        return np.dot(values_array, df ** periods)
+        return float(np.dot(values_array, df ** periods))
 
     fn_prime:Callable[[float], float]|None
     if secant:
@@ -58,7 +58,7 @@ def xirr(values:Sequence[SupportsFloat], dates:Sequence[datetime.date], guess:fl
         def fn_prime(df:float) -> float:
             if df <= 0.0:
                 return math.inf
-            return np.dot(values_periods, df ** periods_minus_one)
+            return float(np.dot(values_periods, df ** periods_minus_one))
 
     df_guess = 1.0 / (1.0 + guess)
 
@@ -68,4 +68,4 @@ def xirr(values:Sequence[SupportsFloat], dates:Sequence[datetime.date], guess:fl
         # https://stackoverflow.com/a/33260133
         df = scipy.optimize.brentq(fn, 1e-6, 1e6)
 
-    return 1.0 / df - 1.0
+    return float(1.0 / df - 1.0)

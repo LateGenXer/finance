@@ -92,6 +92,28 @@ ignore-words-list = "ons,ois,implementors"
 [tool.mypy]
 check_untyped_defs = true
 
+# Modules which are fully typed.  Add more as they are cleaned up.  These are the
+# flags of `mypy --strict`, as `strict` here would affect all modules.
+[[tool.mypy.overrides]]
+module = [
+    "download",
+    "environ",
+    "tax.*",
+    "ukcalendar",
+    "xirr",
+]
+disallow_any_generics = true
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+disallow_untyped_decorators = true
+warn_unused_ignores = true
+warn_return_any = true
+implicit_reexport = false
+strict_equality = true
+extra_checks = true
+
 [[tool.mypy.overrides]]
 # https://mypy.readthedocs.io/en/stable/running_mypy.html#missing-library-stubs-or-py-typed-marker
 module = ["untyped_package.*"]
