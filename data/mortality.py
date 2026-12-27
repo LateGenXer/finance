@@ -22,6 +22,10 @@ data_dir = os.path.dirname(__file__)
 
 class Table(typing.NamedTuple):
 
+    # Mortality rates are always by calendar year and age.  The basis is either
+    # `period`, i.e., everybody experiences the rates of a single year, or
+    # `cohort`, i.e., people experience the rates of each year as they age.
+    basis: str
     min_year: int
     max_year: int
     min_age: int
@@ -39,13 +43,12 @@ class Table(typing.NamedTuple):
 
     # https://www.ons.gov.uk/peoplepopulationandcommunity/healthandsocialcare/healthandlifeexpectancies/articles/lifeexpectancycalculator/2019-06-07
     def life_expectancy(self, year:int, age:int) -> float:
-        yob = age - year
         p = 1.0
-        le = 0.0
-        for a in range(age, self.max_age, 1):
-            year = yob + a
-            m = self.mortality(year, age)
-            p *= 1.0 - m
+        # On average, people live half of the year in which they die
+        le = 0.5
+        for a in range(age, self.max_age + 1):
+            y = year + a - age if self.basis == 'cohort' else year
+            p *= 1.0 - self.mortality(y, a)
             le += p
         return le
 
@@ -68,6 +71,9 @@ def save_npy(dst:str, array:np.ndarray) -> None:
 # https://www.ons.gov.uk/peoplepopulationandcommunity/birthsdeathsandmarriages/lifeexpectancies/datasets/mortalityratesqxprincipalprojectionenglandandwales
 # https://www.ons.gov.uk/peoplepopulationandcommunity/birthsdeathsandmarriages/lifeexpectancies/datasets/mortalityratesqxprincipalprojectionunitedkingdom
 # TODO: Use or derive unisex tables?
+#
+# Always use the period rates, which are by calendar year.  The cohort rates are
+# the same, but by year of birth, and only of those born since 1981.
 def get_ons_table(basis:str, gender:str) -> Table:
     assert basis in ('period', 'cohort')
     assert gender in ('male', 'female')
@@ -83,7 +89,7 @@ def get_ons_table(basis:str, gender:str) -> Table:
     num_age = max_age - min_age + 1
 
     wb = None
-    npy = os.path.join(data_dir, f'mortality_{basis}_{gender}.npy')
+    npy = os.path.join(data_dir, f'mortality_period_{gender}.npy')
     try:
         if "PYTEST_CURRENT_TEST" in os.environ:
             raise FileNotFoundError
@@ -93,7 +99,7 @@ def get_ons_table(basis:str, gender:str) -> Table:
             download(url, filename, ttl=sys.maxsize, content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
             wb = openpyxl.load_workbook(filename, read_only=True, data_only=True)
 
-        sh = wb[f'{gender}s {basis} qx']
+        sh = wb[f'{gender}s period qx']
 
         header_cells, = sh.iter_rows(min_row=5, max_row=5)
         header_values = row_values(header_cells)
@@ -114,7 +120,7 @@ def get_ons_table(basis:str, gender:str) -> Table:
 
         save_npy(npy, array)
 
-    table = Table(min_year=min_year, max_year=max_year, min_age=min_age, max_age=max_age, array=array)
+    table = Table(basis=basis, min_year=min_year, max_year=max_year, min_age=min_age, max_age=max_age, array=array)
 
     return table
 
@@ -175,7 +181,7 @@ class CmiEdition(typing.NamedTuple):
         download(pages_url + self.npy, npy)
         array = np.load(npy)
 
-        return Table(min_year=self.min_year, max_year=self.max_year, min_age=self.min_age, max_age=self.max_age, array=array)
+        return Table(basis=self.basis, min_year=self.min_year, max_year=self.max_year, min_age=self.min_age, max_age=self.max_age, array=array)
 
 
 # All editions published to GitHub Pages, oldest first.

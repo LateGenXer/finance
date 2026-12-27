@@ -81,3 +81,27 @@ def test_main(monkeypatch, tmp_path) -> None:
     for edition in mortality.cmi_editions:
         array = np.load(tmp_path / edition.npy)
         assert array.shape == (edition.max_age - edition.min_age + 1, edition.max_year - edition.min_year + 1)
+
+
+# Published life expectancies for the same projection
+# https://www.ons.gov.uk/file?uri=/peoplepopulationandcommunity/birthsdeathsandmarriages/lifeexpectancies/datasets/expectationoflifeprincipalprojectionenglandandwales/2020based/ewppp20ex.xlsx
+#
+# ONS uses rates past the age of 100 and the year of 2070, which it does not
+# publish, hence the tolerance.
+@pytest.mark.parametrize('basis,gender,age,expected', [
+    ('period', 'male',    0, 80.4),
+    ('period', 'male',   65, 19.3),
+    ('period', 'male',   80,  8.8),
+    ('period', 'female',  0, 83.8),
+    ('period', 'female', 65, 21.6),
+    ('period', 'female', 80, 10.0),
+    ('cohort', 'male',   40, 44.8),
+    ('cohort', 'male',   65, 20.3),
+    ('cohort', 'male',   80,  9.0),
+    ('cohort', 'female', 40, 47.8),
+    ('cohort', 'female', 65, 22.7),
+    ('cohort', 'female', 80, 10.3),
+])
+def test_life_expectancy_ons(basis:str, gender:str, age:int, expected:float) -> None:
+    table = mortality.get_ons_table(basis, gender)
+    assert table.life_expectancy(2026, age) == approx(expected, abs=0.35)
