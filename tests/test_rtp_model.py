@@ -3,7 +3,7 @@ import os
 from decimal import Decimal
 
 import pytest
-import test_tax_uk
+import test_tax_uk  # type: ignore[import-not-found]
 
 import data.hmrc
 import lp

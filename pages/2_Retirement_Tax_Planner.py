@@ -102,7 +102,7 @@ if "PYTEST_CURRENT_TEST" not in os.environ:
         load_state(data, override=False)
     else:
         try:
-            from rtp.devel import state as devel_state  # type: ignore[import-not-found]
+            from rtp.devel import state as devel_state
         except ImportError:
             pass
         else:

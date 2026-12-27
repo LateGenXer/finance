@@ -90,49 +90,29 @@ quote-style = "single"
 ignore-words-list = "ons,ois,implementors"
 
 [tool.mypy]
-check_untyped_defs = true
+strict = true
+# Name modules after their path, e.g., tests.test_lp
+explicit_package_bases = true
 
-# Modules which are fully typed.  Add more as they are cleaned up.  These are the
-# flags of `mypy --strict`, as `strict` here would affect all modules.
+# Tests are only partly typed
 [[tool.mypy.overrides]]
 module = [
-    "1_Gilt_Ladder",
-    "2_Retirement_Tax_Planner",
-    "3_CGT_Calculator",
-    "4_Accrued_Income_Calculator",
-    "5_Annuity_Valuator",
-    "6_Net_Yields",
-    "9_Disclaimer",
-    "Home",
-    "accrued_income",
-    "annuities",
-    "cgtcalc",
-    "cgtcalculator2cgtcalc",
-    "common",
-    "data.*",
-    "download",
-    "environ",
-    "eri",
-    "gilts.*",
-    "lp.*",
-    "nsandi_premium_bonds",
-    "report",
-    "rtp.*",
-    "tax.*",
-    "ukcalendar",
-    "xirr",
+    "conftest",
+    "tests.*",
 ]
-disallow_any_generics = true
-disallow_subclassing_any = true
-disallow_untyped_calls = true
-disallow_untyped_defs = true
-disallow_incomplete_defs = true
-disallow_untyped_decorators = true
-warn_unused_ignores = true
-warn_return_any = true
-implicit_reexport = false
-strict_equality = true
-extra_checks = true
+disallow_any_generics = false
+disallow_untyped_calls = false
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_untyped_decorators = false
+warn_return_any = false
+warn_unused_ignores = false
+
+# Optional and untracked, so ignore whether it exists and what it contains
+[[tool.mypy.overrides]]
+module = ["rtp.devel"]
+follow_imports = "skip"
+ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 # https://mypy.readthedocs.io/en/stable/running_mypy.html#missing-library-stubs-or-py-typed-marker
