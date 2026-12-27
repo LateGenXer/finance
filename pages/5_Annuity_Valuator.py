@@ -39,11 +39,11 @@ escalation = st.radio('Annuity escalation', escalations.keys(), index=len(escala
 
 
 @st.cache_data(ttl=30*24*3600, show_spinner='Getting CMI mortality rates')
-def get_cmi_table():
+def get_cmi_table() -> mortality.Table:
     return mortality.get_cmi_table()
 
 @st.cache_data(ttl=12*3600, show_spinner='Getting BoE yield curves')
-def get_yield_curve(kind):
+def get_yield_curve(kind:str) -> boe.Curve:
     return boe.YieldCurve(kind)
 
 

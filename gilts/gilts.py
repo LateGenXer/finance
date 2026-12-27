@@ -14,9 +14,9 @@ import os.path
 import re
 import sys
 import xml.etree.ElementTree
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pprint import pp
-from typing import ClassVar
+from typing import Any, ClassVar, Self
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -44,7 +44,7 @@ class Gilt:
 
     type_ = 'Conventional'
 
-    def __init__(self, name, isin:str, coupon:float, maturity:datetime.date, issue_date:datetime.date):
+    def __init__(self, name:str, isin:str, coupon:float, maturity:datetime.date, issue_date:datetime.date) -> None:
         self.name = name
         assert isinstance(isin, str) and len(isin) == 12
         self.isin = isin
@@ -61,7 +61,7 @@ class Gilt:
     # dmo-D1A.xml's CURRENT_EX_DIV_DATE attribute.
     min_coupon_days = 60
 
-    def coupon_dates(self, settlement_date):
+    def coupon_dates(self, settlement_date:datetime.date) -> tuple[datetime.date, list[datetime.date]]:
         assert settlement_date >= self.issue_date
         assert settlement_date <= self.maturity
         next_coupon_dates = []
@@ -77,18 +77,18 @@ class Gilt:
         next_coupon_dates.reverse()
         return prev_coupon_date, next_coupon_dates
 
-    def prev_next_coupon_date(self, settlement_date):
+    def prev_next_coupon_date(self, settlement_date:datetime.date) -> tuple[datetime.date, datetime.date]:
         prev_coupon_date, next_coupon_dates = self.coupon_dates(settlement_date=settlement_date)
         return prev_coupon_date, next_coupon_dates[0]
 
     @staticmethod
-    def ex_dividend_date(coupon_date):
+    def ex_dividend_date(coupon_date:datetime.date) -> datetime.date:
         xd_date = coupon_date
         for i in range(7):
             xd_date = prev_business_day(xd_date)
         return xd_date
 
-    def _period(self, prev_coupon_date):
+    def _period(self, prev_coupon_date:datetime.date) -> int:
         if (prev_coupon_date - self.issue_date).days >= self.min_coupon_days:
             return STANDARD
         elif prev_coupon_date <= self.issue_date:
@@ -99,7 +99,7 @@ class Gilt:
     # https://www.dmo.gov.uk/media/1sljygul/yldeqns.pdf Section 3
     # https://docs.londonstockexchange.com/sites/default/files/documents/calculator.xls
     # https://docs.londonstockexchange.com/sites/default/files/documents/accrued-interest-gilts.pdf
-    def accrued_interest(self, settlement_date):
+    def accrued_interest(self, settlement_date:datetime.date) -> float:
         prev_coupon_date, next_coupon_date = self.prev_next_coupon_date(settlement_date)
 
         dividend = self.coupon / 2.0
@@ -143,13 +143,13 @@ class Gilt:
 
         return accrued_interest * dividend
 
-    def dirty_price(self, clean_price, settlement_date):
+    def dirty_price(self, clean_price:float, settlement_date:datetime.date) -> float:
         return clean_price + self.accrued_interest(settlement_date=settlement_date)
 
-    def clean_price(self, dirty_price, settlement_date):
+    def clean_price(self, dirty_price:float, settlement_date:datetime.date) -> float:
         return dirty_price - self.accrued_interest(settlement_date=settlement_date)
 
-    def cash_flows(self, settlement_date):
+    def cash_flows(self, settlement_date:datetime.date) -> Iterable[tuple[datetime.date, float]]:
         if settlement_date > self.ex_dividend_date(self.maturity):
             return []
 
@@ -182,7 +182,7 @@ class Gilt:
 
         return transactions
 
-    def ytm(self, dirty_price, settlement_date):
+    def ytm(self, dirty_price:float, settlement_date:datetime.date) -> float:
         # https://www.dmo.gov.uk/media/1sljygul/yldeqns.pdf , Section 1: price/yield formulae
         # https://www.lseg.com/content/dam/ftse-russell/en_us/documents/ground-rules/ftse-actuaries-uk-gilts-index-series-guide-to-calc.pdf Section 6, Formulae – applying to conventional gilts only
 
@@ -199,7 +199,7 @@ class Gilt:
 
         xd_date = self.ex_dividend_date(next_coupon_date)
         if settlement_date > xd_date:
-            d1 = 0
+            d1 = 0.0
         else:
             period = self._period(prev_coupon_date)
             if period == STANDARD:
@@ -219,7 +219,7 @@ class Gilt:
                     assert self.issue_date <= next_coupon_date
                     n += 1
                     d2 = d1
-                    d1 = 0
+                    d1 = 0.0
 
         assert prev_coupon_date < settlement_date
         assert settlement_date <= next_coupon_date
@@ -244,20 +244,20 @@ class Gilt:
 
         # https://www.dmo.gov.uk/media/1sljygul/yldeqns.pdf Section 1
         if n > 0:
-            def fn(v):
-                return v**(r/s) * (d1 + d2 * v + c * v**2 / (f * (1 - v)) * (1 - v**(n - 1)) + 100 * v**n) - P
+            def fn(v:float) -> float:
+                return float(v**(r/s) * (d1 + d2 * v + c * v**2 / (f * (1 - v)) * (1 - v**(n - 1)) + 100 * v**n)) - P
 
             v0 = 1 / (1 + .05 / f)
-            v = optimize.newton(fn, v0)
+            v = float(optimize.newton(fn, v0))
             y = (1 / v - 1) * f
         else:
             y = f * (((d1 + 100) / P) ** (s/r) - 1)
 
         return y
 
-    def value(self, rate, settlement_date):
+    def value(self, rate:float, settlement_date:datetime.date) -> float:
         transactions = []
-        transactions.append((settlement_date, 0))
+        transactions.append((settlement_date, 0.0))
         transactions.extend(self.cash_flows(settlement_date=settlement_date))
 
         dates, values = zip(*transactions)
@@ -265,7 +265,7 @@ class Gilt:
 
         return npv
 
-    def short_name(self):
+    def short_name(self) -> str:
         return f'{self.coupon:.3f}% {self.maturity}'
 
 
@@ -276,14 +276,17 @@ class IndexLinkedGilt(Gilt):
     # Default inflation assumption for estimating future cash flows
     inflation_rate = 0.03
 
-    def __init__(self, name, isin, coupon, maturity, issue_date, base_rpi, rpi_series):
+    def __init__(self, name:str, isin:str, coupon:float, maturity:datetime.date, issue_date:datetime.date, base_rpi:float, rpi_series:RPI|None) -> None:
         Gilt.__init__(self, name, isin, coupon, maturity, issue_date=issue_date)
         self.base_rpi = base_rpi
         self.lag = 3 if issue_date >= datetime.date(2005, 9, 22) else 8
         self.rpi_series = rpi_series
 
     # https://www.dmo.gov.uk/media/0ltegugd/igcalc.pdf
-    def ref_rpi(self, settlement_date, inflation_rate=None):
+    def ref_rpi(self, settlement_date:datetime.date, inflation_rate:float|None=None) -> float:
+        assert self.rpi_series is not None
+        if inflation_rate is None:
+            inflation_rate = self.inflation_rate
         if self.lag == 3:
             d = settlement_date
             month_idx = self.rpi_series.lookup_index(d)
@@ -304,7 +307,7 @@ class IndexLinkedGilt(Gilt):
     # https://www.dmo.gov.uk/media/1sljygul/yldeqns.pdf
     # Annex B: Method of indexation for index-linked gilts with a 3-month indexation lag
     # When does the redemption payment become known?
-    def fixed_date(self, date):
+    def fixed_date(self, date:datetime.date) -> datetime.date:
         d = date.replace(day = 1)
         if self.lag == 3:
             if date.day > 1:
@@ -316,16 +319,17 @@ class IndexLinkedGilt(Gilt):
             d = shift_month(d, -8)
         return d
 
-    def redemption_fixed(self):
+    def redemption_fixed(self) -> datetime.date:
         return self.fixed_date(self.maturity)
 
-    def is_fixed(self, date):
+    def is_fixed(self, date:datetime.date) -> bool:
+        assert self.rpi_series is not None
         return self.rpi_series.last_date() >= self.fixed_date(date)
 
-    def is_redemption_fixed(self):
+    def is_redemption_fixed(self) -> bool:
         return self.is_fixed(self.maturity)
 
-    def index_ratio(self, settlement_date, inflation_rate=None):
+    def index_ratio(self, settlement_date:datetime.date, inflation_rate:float|None=None) -> float:
         if inflation_rate is None:
             inflation_rate = self.inflation_rate
         index_ratio = self.ref_rpi(settlement_date, inflation_rate=inflation_rate) / self.base_rpi
@@ -333,24 +337,24 @@ class IndexLinkedGilt(Gilt):
             index_ratio = round(index_ratio, 5)
         return index_ratio
 
-    def dirty_price(self, clean_price, settlement_date):
+    def dirty_price(self, clean_price:float, settlement_date:datetime.date) -> float:
         # For index-linked gilts with a 3-month indexation lag, the quoted price is the real clean price.
         if self.lag == 3:
             clean_price *= self.index_ratio(settlement_date)
         return clean_price + self.accrued_interest(settlement_date=settlement_date)
 
-    def clean_price(self, dirty_price, settlement_date):
+    def clean_price(self, dirty_price:float, settlement_date:datetime.date) -> float:
         clean_price = dirty_price - self.accrued_interest(settlement_date=settlement_date)
         if self.lag == 3:
             clean_price /= self.index_ratio(settlement_date)
         return clean_price
 
-    def accrued_interest(self, settlement_date):
+    def accrued_interest(self, settlement_date:datetime.date) -> float:
         accrued_interest = Gilt.accrued_interest(self, settlement_date=settlement_date)
         accrued_interest *= self.index_ratio(settlement_date)
         return accrued_interest
 
-    def cash_flows(self, settlement_date, inflation_rate=None):
+    def cash_flows(self, settlement_date:datetime.date, inflation_rate:float|None=None) -> Iterable[tuple[datetime.date, float]]:
         if inflation_rate is None:
             inflation_rate = self.inflation_rate
         for date, value in Gilt.cash_flows(self, settlement_date=settlement_date):
@@ -360,7 +364,7 @@ class IndexLinkedGilt(Gilt):
             value = round(value * index_ratio, 6 if self.issue_date.year >= 2002 else 4)
             yield date, value
 
-    def ytm(self, dirty_price, settlement_date):
+    def ytm(self, dirty_price:float, settlement_date:datetime.date) -> float:
         # XXX: This is not the standard formula, but it's very difficult to
         # match published figures (e.g, Tradeweb) as there's lot of leeway in
         # the handling of the indexation.
@@ -374,7 +378,7 @@ class IndexLinkedGilt(Gilt):
 
         return ytm
 
-    def short_name(self):
+    def short_name(self) -> str:
         return f'{self.coupon:.3f}% IL {self.maturity}'
 
 
@@ -382,6 +386,7 @@ class Issued:
     # https://www.dmo.gov.uk/data/
 
     def __init__(self, filename:str|None=None, rpi_series:RPI|None=None, csv_filename:str|None=None) -> None:
+        entries: Iterable[dict[str, str]]
         if csv_filename is not None:
             assert filename is None
             entries = self._parse_csv(csv_filename)
@@ -392,10 +397,10 @@ class Issued:
 
         self.rpi_series = rpi_series
 
-        self._all = []
+        self._all: list[Gilt] = []
         for entry in entries:
             name = entry['INSTRUMENT_NAME']
-            kwargs = {
+            kwargs: dict[str, Any] = {
                 'name': name,
                 'isin': entry['ISIN_CODE'],
                 'coupon': self._parse_coupon(name),
@@ -404,7 +409,7 @@ class Issued:
             }
             type_ = entry['INSTRUMENT_TYPE'].rstrip(' ')
             if type_ == 'Conventional':
-                gilt = Gilt(**kwargs)
+                gilt: Gilt = Gilt(**kwargs)
             else:
                 mo = re.match(r'^Index-linked (3|8) months$', type_)
                 assert mo
@@ -457,7 +462,7 @@ class Issued:
             yield node.attrib
 
     @staticmethod
-    def _parse_csv(filename):
+    def _parse_csv(filename:str) -> list[dict[str, str]]:
         with open(filename, 'rt') as stream:
             entries = list(csv.DictReader(stream))
         for entry in entries:
@@ -494,7 +499,7 @@ class Issued:
         '7/8': 0.875,
     }
     @classmethod
-    def _parse_coupon(cls, name):
+    def _parse_coupon(cls, name:str) -> float:
         # Derive coupon from name
         mo = cls._coupon_re.match(name)
         assert mo
@@ -505,7 +510,7 @@ class Issued:
             coupon += float(units)
         return coupon
 
-    def filter(self, index_linked:bool|None=None, settlement_date=None):
+    def filter(self, index_linked:bool|None=None, settlement_date:datetime.date|None=None) -> Iterator[Gilt]:
         for g in self._all:
             # Per https://www.dmo.gov.uk/responsibilities/gilt-market/about-gilts/ :
             # "If an investor purchases a gilt for settlement on the final day
@@ -531,12 +536,12 @@ class Issued:
 
 class GiltPrices:
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.datetime = datetime.datetime(year=datetime.MINYEAR, month=1, day=1, tzinfo=tzinfo)
         self.tidms = load_tidms()
-        self.prices = {}
+        self.prices: dict[str, float] = {}
 
-    def add_price(self, dt:datetime.datetime, isin:str, tidm:str, price:float):
+    def add_price(self, dt:datetime.datetime, isin:str, tidm:str, price:float) -> None:
         assert isinstance(dt, datetime.datetime)
         assert lse.is_isin(isin)
         assert lse.is_tidm(tidm)
@@ -546,7 +551,7 @@ class GiltPrices:
         self.prices[tidm] = price
 
     @classmethod
-    def from_last_close(cls, filename=None):
+    def from_last_close(cls, filename:str|None=None) -> Self:
         if filename is None:
             entries = cls._download()
         else:
@@ -569,7 +574,7 @@ class GiltPrices:
         return prices
 
     @classmethod
-    def from_latest(cls, kind='midPrice'):
+    def from_latest(cls, kind:str='midPrice') -> Self:
         assert kind in ['bid', 'offer', 'midPrice', 'lastprice', 'lastclose']
         prices = cls()
         dt, content = lse.get_latest_gilt_prices()
@@ -599,13 +604,13 @@ class GiltPrices:
         return prices
 
     @staticmethod
-    def _download():
+    def _download() -> list[dict[str, str]]:
         filename = os.path.join(os.path.dirname(__file__), 'gilts-closing-prices.csv')
         download(pages_url + 'gilts-closing-prices.csv', filename)
         with open(filename, 'rt') as stream:
             return list(csv.DictReader(stream))
 
-    def lookup_tidm(self, isin):
+    def lookup_tidm(self, isin:str) -> str:
         return self.tidms[isin]
 
     def lookup(self, isin:str) -> tuple[str, float] | None:
@@ -625,14 +630,15 @@ class GiltPrices:
             return None
         return tidm, price
 
-    def get_price(self, tidm):
+    def get_price(self, tidm:str) -> float:
         return self.prices[tidm]
 
-    def get_prices_date(self):
+    def get_prices_date(self) -> datetime.datetime:
         return self.datetime
 
 
-def yield_curve(issued, prices, index_linked=False):
+def yield_curve(issued:Issued, prices:GiltPrices, index_linked:bool=False) -> pd.DataFrame:
+    assert issued.close_date is not None
     settlement_date = next_business_day(issued.close_date)
     data = []
     for g in issued.filter(index_linked, settlement_date):

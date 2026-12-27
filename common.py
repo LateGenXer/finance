@@ -5,17 +5,33 @@
 #
 
 
+from __future__ import annotations
+
 import math
-from typing import Any
+import typing
+from collections.abc import Iterable
+from typing import Any, Literal
 
 import streamlit as st
 
 import environ
 from data.rpi import RPI
 
+if typing.TYPE_CHECKING:
+    # Slow to import, and not needed by all pages
+    import pandas as pd
+
+    from data.boe import Curve
+    from gilts.gilts import Gilt, GiltPrices, Issued
+
 
 # https://docs.streamlit.io/library/api-reference/utilities/st.set_page_config
-def set_page_config(page_title, page_icon=":material/savings:", layout="centered", initial_sidebar_state="auto"):
+def set_page_config(
+    page_title:str,
+    page_icon:str=":material/savings:",
+    layout:Literal["centered", "wide"]="centered",
+    initial_sidebar_state:Literal["auto", "expanded", "collapsed"]="auto",
+) -> None:
     st.set_page_config(
         page_title=page_title,
         page_icon=page_icon,
@@ -36,7 +52,7 @@ Copyright (c) 2024 LateGenXer.
     )
 
 
-def analytics_html():
+def analytics_html() -> None:
     # An invisible test marker, used when testing with Selenium to ensure a page ran till the end
     st.html('<span id="test-marker" style="display:none"></span>')
 
@@ -65,34 +81,34 @@ def analytics_html():
 
 
 @st.cache_data(ttl=1*60*60, show_spinner='Getting latest RPI data...')
-def get_latest_rpi():
+def get_latest_rpi() -> RPI:
     return RPI()
 
 
-def rpi_hash(rpi_series: RPI):
+def rpi_hash(rpi_series:RPI) -> int:
     assert rpi_series.ref_year == RPI.ref_year
     return hash(tuple(rpi_series.series))
 
 
 @st.cache_data(ttl=30*60, hash_funcs={RPI: rpi_hash}, show_spinner='Getting issued gilts...')
-def get_issued_gilts(rpi_series):
+def get_issued_gilts(rpi_series:RPI) -> Issued:
     from gilts.gilts import Issued
     return Issued(rpi_series=rpi_series)
 
 
 @st.cache_data(ttl=30*60, show_spinner='Getting latest gilt close prices...')
-def get_latest_gilt_close_prices():
+def get_latest_gilt_close_prices() -> GiltPrices:
     from gilts.gilts import GiltPrices
     return GiltPrices.from_last_close()
 
 
 @st.cache_data(ttl=5*60, show_spinner='Getting latest gilt offer prices...')
-def get_latest_gilt_offer_prices():
+def get_latest_gilt_offer_prices() -> GiltPrices:
     from gilts.gilts import GiltPrices
     return GiltPrices.from_latest(kind='offer')
 
 
-def warn_unpriced_gilts(gilts, prices):
+def warn_unpriced_gilts(gilts:Iterable[Gilt], prices:GiltPrices) -> None:
     '''Warn about gilts that are left out for lack of a price.'''
     unpriced = [g for g in gilts if prices.lookup(g.isin) is None]
     if not unpriced:
@@ -103,7 +119,7 @@ def warn_unpriced_gilts(gilts, prices):
     st.warning(msg, icon="⚠️")
 
 
-def plot_yield_curve(df, yTitle, ySeries='Yield', cSeries='TIDM', ois=None):
+def plot_yield_curve(df:pd.DataFrame, yTitle:str, ySeries:str='Yield', cSeries:str='TIDM', ois:Curve|None=None) -> None:
     import altair as alt
 
     xAxisValues = [0, 1, 2, 3, 5, 10, 15, 30, 50]

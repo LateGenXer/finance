@@ -16,6 +16,7 @@ import os.path
 import sys
 import typing
 import warnings
+from collections.abc import Iterable
 from decimal import Decimal
 from enum import IntEnum
 
@@ -23,7 +24,7 @@ import ukcalendar
 from data.lse import is_isin, is_tidm
 from data.rpi import RPI
 from gilts import gilts
-from report import TextReport
+from report import Report, TextReport
 from tax.uk import TaxYear
 
 data_dir = os.path.join(os.path.dirname(__file__), 'data')
@@ -40,7 +41,7 @@ class GiltState:
     first_acquisition_date: datetime.date = datetime.date.max
     holding: Decimal = Decimal(0)
 
-    def name(self):
+    def name(self) -> str:
         return f'{self.gilt.short_name()} ({self.security})'
 
 
@@ -65,7 +66,7 @@ footnote_mark = '†'
 
 class Calculator:
 
-    def __init__(self, tax_year_end:datetime.date|None=None, rpi_series:RPI|None=None):
+    def __init__(self, tax_year_end:datetime.date|None=None, rpi_series:RPI|None=None) -> None:
         if rpi_series is None:
             rpi_series = RPI()
         self.rpi_series = rpi_series
@@ -87,7 +88,7 @@ class Calculator:
 
         self.provisional = False
 
-    def parse(self, stream):
+    def parse(self, stream:Iterable[str]) -> None:
         for entry in csv.DictReader(stream):
             settlement_date = datetime.datetime.fromisoformat(entry['SettlementDate']).date()
             if not ukcalendar.is_business_day(settlement_date):
@@ -140,11 +141,11 @@ class Calculator:
             self.events.append(Event(cum_div_date, isin, Kind.TRADE, units=units))
             self.events.append(Event(settlement_date, isin, Kind.ACCRUED_INTEREST, units=units, accrued_interest=accrued_interest))
 
-    def process(self):
+    def process(self) -> None:
         self.process_gilts()
         self.process_events()
 
-    def process_gilts(self):
+    def process_gilts(self) -> None:
         for isin, gilt_state in self.gilt_states.items():
             settlement_date = gilt_state.first_acquisition_date
             gilt = gilt_state.gilt
@@ -157,7 +158,7 @@ class Calculator:
 
         self.events.sort(key=operator.attrgetter('date', 'isin', 'kind'))
 
-    def process_events(self):
+    def process_events(self) -> None:
         accrued_incomes = []
         for ev in self.events:
             if ev.date > self.tax_year_end:
@@ -204,7 +205,7 @@ class Calculator:
             year_acrued_income = self.yearly_acrued_income.setdefault(tax_year, [])
             year_acrued_income.append((interest_date, date, gilt_state, description, income))
 
-    def report(self, report):
+    def report(self, report:Report) -> None:
         tax_years = list(self.yearly_acrued_income.keys())
         tax_years.sort()
 

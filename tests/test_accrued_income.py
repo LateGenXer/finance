@@ -17,8 +17,9 @@ from glob import glob
 
 import pytest
 
-from accrued_income import Calculator, TextReport, footnote_mark, main, showwarning
+from accrued_income import Calculator, footnote_mark, main, showwarning
 from environ import ci
+from report import TextReport
 from tax.uk import TaxYear
 
 data_dir = os.path.join(os.path.dirname(__file__), 'data')

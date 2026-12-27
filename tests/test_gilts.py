@@ -465,7 +465,7 @@ def test_redemption_fixed(issue_date, maturity, redemption_fixed):
 
     isin="0"*12
 
-    g = IndexLinkedGilt(name=None, isin=isin, coupon=coupon, maturity=maturity, issue_date=issue_date, base_rpi=100.0, rpi_series = None)
+    g = IndexLinkedGilt(name='', isin=isin, coupon=coupon, maturity=maturity, issue_date=issue_date, base_rpi=100.0, rpi_series = None)
     redemption_fixed_ = g.redemption_fixed()
 
     assert redemption_fixed_ == redemption_fixed
@@ -577,7 +577,7 @@ def test_issued_filter_settlement_date(issued):
 def test_issued_filter_redemption_fixed(issued):
     # An index-linked gilt whose redemption RPI is already known is
     # effectively conventional
-    g = IndexLinkedGilt(name=None, isin='0'*12, coupon=1.0,
+    g = IndexLinkedGilt(name='', isin='0'*12, coupon=1.0,
                         maturity=datetime.date(2024, 3, 1), issue_date=datetime.date(2000, 3, 1),
                         base_rpi=100.0, rpi_series=issued.rpi_series)
     assert g.lag == 8
@@ -716,7 +716,7 @@ def test_ladder_main(monkeypatch, capsys):
 
 def test_cash_flows_after_last_ex_dividend():
     maturity = datetime.date(2024, 1, 31)
-    g = Gilt(name=None, isin='0'*12, coupon=1.0, maturity=maturity, issue_date=datetime.date(2010, 1, 31))
+    g = Gilt(name='', isin='0'*12, coupon=1.0, maturity=maturity, issue_date=datetime.date(2010, 1, 31))
     xd_date = Gilt.ex_dividend_date(maturity)
     assert g.cash_flows(xd_date)
     assert g.cash_flows(next_business_day(xd_date)) == []

@@ -6,32 +6,36 @@
 
 
 import datetime
+from collections.abc import Callable
 
 from data import mortality
+
+type Escalation = Callable[[int], float]
+
 
 cur_year = datetime.datetime.now(datetime.UTC).year
 
 
-def escalation_level(years):
+def escalation_level(years:int) -> float:
     return 1.0
 
 
-def escalation_fixed(rate):
-    def escalation(years):
-        return (1.0 + rate) ** years
+def escalation_fixed(rate:float) -> Escalation:
+    def escalation(years:int) -> float:
+        return float((1.0 + rate) ** years)
     return escalation
 
 
-def escalation_deferred(delay):
-    def decorate(fn):
-        def escalation(years):
+def escalation_deferred(delay:int) -> Callable[[Escalation], Escalation]:
+    def decorate(fn:Escalation) -> Escalation:
+        def escalation(years:int) -> float:
             return 0.0 if years < delay else fn(years - delay)
         return escalation
     return decorate
 
 
 # https://en.wikipedia.org/wiki/Actuarial_present_value
-def present_value(cur_age, yield_curve, table:mortality.Table, escalation=escalation_level):
+def present_value(cur_age:int, yield_curve:Callable[[float], float], table:mortality.Table, escalation:Escalation=escalation_level) -> float:
     yob = cur_year - cur_age
 
     ages = list(range(cur_age, 121))
@@ -55,7 +59,7 @@ def present_value(cur_age, yield_curve, table:mortality.Table, escalation=escala
     return pv
 
 
-def annuity_rate(cur_age, yield_curve, table:mortality.Table):
+def annuity_rate(cur_age:int, yield_curve:Callable[[float], float], table:mortality.Table) -> float:
     pv = present_value(cur_age, yield_curve, table)
     ar = 1.0/pv
     return ar
