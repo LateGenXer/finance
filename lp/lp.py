@@ -14,14 +14,13 @@ Wrapper around scipy.optimize.linprog with similar interface to PuLP.
 from __future__ import annotations
 
 import operator
+import sys
 import time
 import warnings
-import sys
 
 import numpy as np
-
-from scipy.sparse import csr_array  # type: ignore[import-untyped]
 from scipy.optimize import linprog  # type: ignore[import-untyped]
+from scipy.sparse import csr_array  # type: ignore[import-untyped]
 
 
 class LpVariable:

@@ -23,7 +23,6 @@ import os
 import random
 import sys
 
-
 N = 8
 
 # Must match the prices date used by the test fixtures

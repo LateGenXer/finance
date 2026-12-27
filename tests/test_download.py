@@ -6,15 +6,15 @@
 
 
 import os
-import pytest
 import socket
 import subprocess
 import sys
 import time
-import urllib.parse
 import urllib.error
+import urllib.parse
 import urllib.request
 
+import pytest
 from filelock import FileLock
 
 from download import download, main

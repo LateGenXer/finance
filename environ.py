@@ -6,7 +6,6 @@
 import os.path
 import subprocess
 
-
 ci: bool = os.environ.get('CI', 'false').lower() == 'true'
 
 

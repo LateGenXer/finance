@@ -22,14 +22,12 @@ import os
 import sys
 import typing
 import warnings
-
-from enum import IntEnum, Enum
-from decimal import Decimal, ROUND_HALF_EVEN, ROUND_CEILING, ROUND_FLOOR
+from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_EVEN, Decimal
+from enum import Enum, IntEnum
 
 from environ import get_version
+from report import HtmlReport, PdfReport, Report, TextReport
 from tax.uk import TaxYear
-from report import Report, TextReport, HtmlReport, PdfReport
-
 
 Kind = IntEnum('Kind', ['DIVIDEND', 'CAPRETURN', 'BUY', 'SELL', 'RESTRUCTURING'])
 

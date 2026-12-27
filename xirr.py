@@ -7,14 +7,11 @@
 
 import datetime
 import math
-
 from collections.abc import Callable, Sequence
 from typing import SupportsFloat
 
 import numpy as np
-
 import scipy.optimize  # type: ignore[import-untyped]
-
 
 __all__ = [
     'xirr',

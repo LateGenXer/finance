@@ -12,11 +12,9 @@ import io
 import logging
 import sys
 import textwrap
-
-
-from typing import Any, BinaryIO, TextIO
-from collections.abc import Sequence
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
+from typing import Any, BinaryIO, TextIO
 
 
 class Report(ABC):

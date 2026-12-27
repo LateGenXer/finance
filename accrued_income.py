@@ -16,18 +16,15 @@ import os.path
 import sys
 import typing
 import warnings
-
 from decimal import Decimal
 from enum import IntEnum
 
 import ukcalendar
-
-from data.lse import is_tidm, is_isin
+from data.lse import is_isin, is_tidm
 from data.rpi import RPI
 from gilts import gilts
-from tax.uk import TaxYear
 from report import TextReport
-
+from tax.uk import TaxYear
 
 data_dir = os.path.join(os.path.dirname(__file__), 'data')
 tidm_to_isin = {}

@@ -6,13 +6,19 @@
 
 
 import typing
+from contextlib import nullcontext
 
 import pytest
 
-from contextlib import nullcontext
-
-from tax.uk import IncomeTaxThresholds, cgt_allowance, cgt_rates, tax, TaxYear, nmpa, state_pension_age
-
+from tax.uk import (
+    IncomeTaxThresholds,
+    TaxYear,
+    cgt_allowance,
+    cgt_rates,
+    nmpa,
+    state_pension_age,
+    tax,
+)
 
 income_tax_threshold_20 = IncomeTaxThresholds.income_tax_threshold_20
 income_tax_threshold_40 = IncomeTaxThresholds.income_tax_threshold_40

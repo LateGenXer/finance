@@ -8,17 +8,14 @@
 
 import dataclasses
 import sys
-
 from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any
 
 import lp
-
-import tax.uk as UK
-import tax.pt as PT
 import tax.jp as JP
-
+import tax.pt as PT
+import tax.uk as UK
 
 verbosity = 0
 

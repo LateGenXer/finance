@@ -7,13 +7,11 @@
 
 import json
 import runpy
+from datetime import MAXYEAR, MINYEAR, date
 
 import pytest
 
-from datetime import date, MINYEAR, MAXYEAR
-
 from download import download
-
 from environ import ci
 from ukcalendar import *
 

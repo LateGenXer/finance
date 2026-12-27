@@ -8,29 +8,22 @@
 import csv
 import datetime
 import io
-import math
 import logging
-
+import math
 from zoneinfo import ZoneInfo
 
-import requests
-
-import streamlit as st
 import pandas as pd
-
-import nsandi_premium_bonds
-import ukcalendar
-
-from data.boe import Curve, YieldCurve
-from gilts.gilts import IndexLinkedGilt
-from xirr import xirr
-
-from tax.uk import cgt_rates
+import requests
+import streamlit as st
 
 import common
-
+import nsandi_premium_bonds
+import ukcalendar
+from data.boe import Curve, YieldCurve
 from environ import production
-
+from gilts.gilts import IndexLinkedGilt
+from tax.uk import cgt_rates
+from xirr import xirr
 
 common.set_page_config(
     page_title="Net Yields",

@@ -7,9 +7,7 @@ import sys
 
 import pytest
 
-
-from nsandi_premium_bonds import binomial, Calculator, main
-
+from nsandi_premium_bonds import Calculator, binomial, main
 
 # https://www.nsandi.com/products/premium-bonds
 # https://www.nsandi.com/get-to-know-us/monthly-prize-allocation

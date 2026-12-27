@@ -19,7 +19,6 @@ import streamlit as st
 
 import environ
 
-
 default_timeout = 30
 
 

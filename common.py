@@ -6,12 +6,11 @@
 
 
 import math
+from typing import Any
 
 import streamlit as st
 
 import environ
-
-from typing import Any
 from data.rpi import RPI
 
 

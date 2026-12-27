@@ -8,12 +8,11 @@
 import io
 import os.path
 import warnings
+from typing import TextIO
 
 import streamlit as st
 
 import common
-
-from typing import TextIO
 
 common.set_page_config(
     page_title="Accrued Income Calculator",

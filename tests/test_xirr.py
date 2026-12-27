@@ -8,10 +8,9 @@
 from datetime import date
 
 import pytest
-
 from pytest import approx
 
-from xirr import xnpv, xirr
+from xirr import xirr, xnpv
 
 
 def test_xnpv() -> None:

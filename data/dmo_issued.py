@@ -4,11 +4,9 @@
 import csv
 import os.path
 import sys
-
 from decimal import Decimal
 
 from gilts.gilts import Issued
-
 
 fieldnames = [
     'ISIN_CODE',

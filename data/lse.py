@@ -13,12 +13,11 @@ import datetime
 import email.utils
 import logging
 import os.path
-import requests
 import string
 import sys
-
 from pprint import pp
 
+import requests
 
 __all__ = [
     'get_instrument_data',

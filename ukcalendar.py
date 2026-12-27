@@ -5,9 +5,8 @@
 #
 
 
-import os.path
 import datetime
-
+import os.path
 
 __all__ = [
     'days_in_month',
@@ -92,6 +91,7 @@ def main() -> None:
 
     import requests
     import xlrd  # type: ignore[import-untyped]
+
     from download import download
 
     dates:set[datetime.date] = set()

@@ -6,12 +6,11 @@
 
 
 import types
+from decimal import Decimal
 
 import pytest
 
 import data.hmrc
-
-from decimal import Decimal
 
 
 @pytest.mark.live

@@ -6,8 +6,8 @@
 
 
 import copy
-import datetime
 import dataclasses
+import datetime
 import io
 import json
 import operator
@@ -18,19 +18,17 @@ import subprocess
 import sys
 import typing
 import warnings
-
-import pytest
-
 from contextlib import nullcontext
 from decimal import Decimal
 from glob import glob
 from pprint import pp
 
-from environ import ci
-from tax.uk import TaxYear
-from cgtcalc import Calculator, DisposalResult, Result, main
-from report import TextReport, HtmlReport
+import pytest
 
+from cgtcalc import Calculator, DisposalResult, Result, main
+from environ import ci
+from report import HtmlReport, TextReport
+from tax.uk import TaxYear
 
 data_dir = os.path.join(os.path.dirname(__file__), 'data')
 

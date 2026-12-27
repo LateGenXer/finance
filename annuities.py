@@ -9,7 +9,6 @@ import datetime
 
 from data import mortality
 
-
 cur_year = datetime.datetime.now(datetime.UTC).year
 
 

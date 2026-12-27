@@ -13,7 +13,6 @@ import os.path
 
 from data import lse
 
-
 data_dir = os.path.dirname(__file__)
 tidm_csv = os.path.join(data_dir, 'tidm.csv')
 

@@ -23,7 +23,6 @@ import csv
 import dataclasses
 import datetime
 import sys
-
 from collections.abc import Callable, Iterable
 from decimal import Decimal
 from typing import TextIO

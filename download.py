@@ -6,19 +6,18 @@
 #
 
 
+import email.message
+import email.utils
+import http
 import logging
 import os.path
 import posixpath
 import shutil
 import sys
-import time
 import threading
+import time
 import urllib.error
 import urllib.request
-import email.message
-import email.utils
-import http
-
 
 __all__ = [
     'download',

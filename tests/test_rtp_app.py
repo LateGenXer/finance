@@ -2,7 +2,6 @@ import json
 import os
 import sys
 import types
-
 from decimal import Decimal
 
 import pytest

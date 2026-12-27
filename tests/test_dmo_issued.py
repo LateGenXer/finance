@@ -11,7 +11,6 @@ import sys
 
 from data import dmo_issued
 
-
 xml_path = os.path.join(os.path.dirname(__file__), 'data', 'dmo-D1A-20231201.xml')
 
 

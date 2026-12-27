@@ -9,14 +9,13 @@
 # Stub for old https://lategenxer-rtp.streamlit.app/
 #
 
-import sys
 import os
+import sys
 
 import streamlit as st
 
 sys.path.insert(0, os.getcwd())
 import common
-
 
 common.set_page_config(
     page_title="Retirement Tax Planner",

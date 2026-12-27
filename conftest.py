@@ -13,7 +13,6 @@ import pytest
 
 import environ
 
-
 pytest.register_assert_rewrite("gilts")
 
 

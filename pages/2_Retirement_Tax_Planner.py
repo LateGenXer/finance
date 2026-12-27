@@ -6,19 +6,17 @@
 
 
 import datetime
-import os
 import json
+import os
 import sys
 
-import streamlit as st
 import pandas as pd
-
-from tax.uk import aa, uiaa
-from rtp.model import model, column_headers, dataframe
-from data import hmrc
+import streamlit as st
 
 import common
-
+from data import hmrc
+from rtp.model import column_headers, dataframe, model
+from tax.uk import aa, uiaa
 
 common.set_page_config(
     page_title="Retirement Tax Planner",

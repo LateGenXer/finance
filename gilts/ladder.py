@@ -8,27 +8,24 @@
 from __future__ import annotations
 
 import argparse
-import datetime
 import dataclasses
-import logging
+import datetime
 import enum
+import logging
 import math
 import operator
 import typing
+from typing import Any
 
 import pandas as pd
 
 import lp
-
-from typing import Any
-
-from xirr import xirr
-from ukcalendar import next_business_day, shift_month
-from .gilts import Gilt, IndexLinkedGilt, Issued, GiltPrices
 from data.rpi import RPI
 from tax.uk import TaxYear
+from ukcalendar import next_business_day, shift_month
+from xirr import xirr
 
-
+from .gilts import Gilt, GiltPrices, IndexLinkedGilt, Issued
 
 EventKind = enum.IntEnum("EventKind", ['CASH_FLOW', 'CONSUMPTION', 'TAX_YEAR_END', 'TAX_PAYMENT'])
 

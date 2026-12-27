@@ -9,22 +9,18 @@ from __future__ import annotations
 
 import datetime
 import io
-import typing
 import os
-
+import typing
 from zoneinfo import ZoneInfo
 
-import streamlit as st
 import pandas as pd
-
+import streamlit as st
 import xlsxwriter.workbook  # type: ignore[import-untyped]
 
 import common
-
 from gilts.gilts import IndexLinkedGilt, yield_curve
 from gilts.ladder import BondLadder, schedule, schedule_from_csv
-from ukcalendar import next_business_day, shift_year, shift_month
-
+from ukcalendar import next_business_day, shift_month, shift_year
 
 experimental = 'experimental' in st.query_params
 

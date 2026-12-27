@@ -11,13 +11,11 @@ import pathlib
 import re
 import sys
 import warnings
+from decimal import Decimal
 
 import pytest
 
-from decimal import Decimal
-
 import eri
-
 from cgtcalc import Calculator, PoolUpdate, Result
 
 

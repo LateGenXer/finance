@@ -8,8 +8,7 @@
 import pytest
 
 import annuities
-
-from data import mortality, boe
+from data import boe, mortality
 
 
 @pytest.fixture(scope='module', params=('unisex', 'male', 'female'))

@@ -6,11 +6,9 @@
 
 
 import os.path
-
 from datetime import date
 
 import pytest
-
 from pytest import approx
 
 from data.rpi import RPI, OutOfDateError

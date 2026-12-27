@@ -1,19 +1,14 @@
 import json
 import os
-
 from decimal import Decimal
 
 import pytest
-
-from tax import uk
-from rtp import model
-
-import data.hmrc
-
 import test_tax_uk
 
+import data.hmrc
 import lp
-
+from rtp import model
+from tax import uk
 
 # Fixed inputs, so that results don't depend on the current date or live data
 present_year = 2026

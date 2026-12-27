@@ -9,7 +9,6 @@ import streamlit as st
 
 import common
 
-
 common.set_page_config(
     page_title="Disclaimer",
     layout="centered",

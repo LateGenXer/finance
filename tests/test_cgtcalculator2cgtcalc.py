@@ -7,8 +7,7 @@ import io
 import os.path
 import sys
 
-from cgtcalculator2cgtcalc import translate, main
-
+from cgtcalculator2cgtcalc import main, translate
 
 data_dir = os.path.join(os.path.dirname(__file__), 'data')
 

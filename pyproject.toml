@@ -77,10 +77,6 @@ ignore = [
     "F405",
     "FLY002",  # static-join-to-f-string
     "UP031",  # printf-string-formatting
-
-    # Violated when updating to ruff 0.17, whose defaults check for much more.
-    # Fix and remove one at a time.
-    "I001",  # unsorted-imports
 ]
 
 [tool.ruff.lint.flake8-comprehensions]

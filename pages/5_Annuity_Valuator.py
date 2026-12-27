@@ -7,13 +7,10 @@
 
 import streamlit as st
 
-import common
-
-from tax.uk import state_pension_full
-
-from data import mortality, boe
 import annuities
-
+import common
+from data import boe, mortality
+from tax.uk import state_pension_full
 
 common.set_page_config(
     page_title="Annuity Valuator",

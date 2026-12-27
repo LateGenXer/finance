@@ -12,16 +12,14 @@ import os.path
 import sys
 import typing
 import warnings
-
-import pytest
-
 from decimal import Decimal
 from glob import glob
 
+import pytest
+
+from accrued_income import Calculator, TextReport, footnote_mark, main, showwarning
 from environ import ci
 from tax.uk import TaxYear
-from accrued_income import Calculator, TextReport, footnote_mark, main, showwarning
-
 
 data_dir = os.path.join(os.path.dirname(__file__), 'data')
 

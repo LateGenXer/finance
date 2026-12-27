@@ -14,9 +14,8 @@ import posixpath
 import sys
 import zipfile
 
-import openpyxl.worksheet.worksheet
-
 import numpy as np
+import openpyxl.worksheet.worksheet
 import pandas as pd
 
 from download import download

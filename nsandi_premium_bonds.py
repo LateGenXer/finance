@@ -16,11 +16,9 @@ import logging
 import multiprocessing.dummy
 import operator
 import sys
-
 from math import exp, factorial, lgamma, log
 
 import numpy as np
-
 
 logger = logging.getLogger('nsandi')
 

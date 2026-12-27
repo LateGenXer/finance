@@ -14,25 +14,20 @@ import math
 import operator
 import os.path
 import sys
-
-import pytest
-
-from pytest import approx
-
 from glob import glob
 from typing import cast
 
 import matplotlib.pyplot as plt
+import pytest
+from pytest import approx
 
+import data.tradeweb
 from data.rpi import RPI
 from environ import ci
-from gilts.gilts import logger, Gilt, IndexLinkedGilt, Issued, GiltPrices, yield_curve
+from gilts.gilts import Gilt, GiltPrices, IndexLinkedGilt, Issued, logger, yield_curve
 from gilts.ladder import BondLadder, main, schedule
 from tax.uk import TaxYear
 from ukcalendar import is_business_day, next_business_day, shift_month, shift_year
-
-import data.tradeweb
-
 
 data_dir = os.path.join(os.path.dirname(__file__), 'data')
 

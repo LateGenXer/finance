@@ -10,9 +10,9 @@ import os.path
 
 import pytest
 
-from tax.uk import TaxYear
 from cgtcalc import Calculator
 from report import TextReport
+from tax.uk import TaxYear
 
 try:
     from streamlit.testing.v1 import AppTest

@@ -21,7 +21,6 @@ import pytest
 from data import lse, tidm
 from gilts.gilts import GiltPrices
 
-
 _http_date = 'Tue, 01 Dec 2026 17:00:00 GMT'
 
 

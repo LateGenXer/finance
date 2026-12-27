@@ -7,14 +7,12 @@
 
 import csv
 import datetime
-import os.path
 import logging
+import os.path
 import re
 
 from download import download
 from environ import pages_url
-
-
 
 logger = logging.getLogger('rpi')
 

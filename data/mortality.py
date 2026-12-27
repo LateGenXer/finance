@@ -8,16 +8,14 @@
 import os.path
 import posixpath
 import sys
-import typing
 import threading
-
-import openpyxl
+import typing
 
 import numpy as np
+import openpyxl
 
 from download import download
 from environ import pages_url
-
 
 data_dir = os.path.dirname(__file__)
 

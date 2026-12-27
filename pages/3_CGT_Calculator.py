@@ -9,16 +9,14 @@ import datetime
 import io
 import os.path
 import warnings
+from typing import TextIO
 
 import streamlit as st
 
 import common
-
-from typing import TextIO
-from tax.uk import TaxYear
 from cgtcalc import Calculator
-from report import Report, HtmlReport, TextReport, PdfReport
-
+from report import HtmlReport, PdfReport, Report, TextReport
+from tax.uk import TaxYear
 
 common.set_page_config(
     page_title="CGT Calculator",

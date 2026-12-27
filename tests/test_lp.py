@@ -11,7 +11,6 @@ import pytest
 
 import lp
 
-
 pulp = int(os.environ.get('PULP', '0')) != 0
 
 

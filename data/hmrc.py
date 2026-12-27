@@ -6,17 +6,13 @@
 
 
 import datetime
-import io
 import functools
-
+import io
 import xml.etree.ElementTree
-
 from collections.abc import Iterable
-
-import requests
-
 from decimal import Decimal
 
+import requests
 
 # https://requests.readthedocs.io/en/latest/user/advanced/#keep-alive
 _session = requests.Session()

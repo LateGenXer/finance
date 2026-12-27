@@ -13,7 +13,6 @@ import pytest
 
 from data import lse
 
-
 isin_tidm = {
     'GB0007980591': 'BP.',
     'GB00BBJNQY21': 'TR68',

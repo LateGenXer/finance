@@ -13,25 +13,20 @@ import operator
 import os.path
 import re
 import sys
-
 import xml.etree.ElementTree
-
-from zoneinfo import ZoneInfo
 from pprint import pp
 from typing import ClassVar
-
-from download import download
-from environ import pages_url
-
-from scipy import optimize  # type: ignore[import-untyped]
+from zoneinfo import ZoneInfo
 
 import pandas as pd
+from scipy import optimize  # type: ignore[import-untyped]
 
-from xirr import xnpv, xirr
-from ukcalendar import prev_business_day, next_business_day, days_in_month, shift_month
 from data import lse
 from data.tidm import load as load_tidms
-
+from download import download
+from environ import pages_url
+from ukcalendar import days_in_month, next_business_day, prev_business_day, shift_month
+from xirr import xirr, xnpv
 
 logger = logging.getLogger('gilts')
 

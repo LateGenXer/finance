@@ -11,7 +11,6 @@ import streamlit as st
 
 import common
 
-
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s %(name)s %(levelname)s %(message)s',

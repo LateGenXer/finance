@@ -21,7 +21,6 @@ import xlrd  # type: ignore[import-untyped]
 
 from gilts.gilts import Issued
 
-
 # DMO columns:
 #  "Gilt Name","ISIN Code","Redemption Date","Close of Business Date","Clean Price (£)","Dirty Price (£)","Accrued Interest (£)","Yield (%)","Modified Duration"
 

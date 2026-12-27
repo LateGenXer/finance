@@ -12,7 +12,6 @@ import sys
 
 from data import tradeweb
 
-
 data_dir = os.path.join(os.path.dirname(__file__), 'data')
 
 
