@@ -9,13 +9,15 @@ import datetime
 import json
 import os
 import sys
+from collections.abc import Callable, Hashable
+from typing import Any
 
 import pandas as pd
 import streamlit as st
 
 import common
 from data import hmrc
-from rtp.model import column_headers, dataframe, model
+from rtp.model import Result, column_headers, dataframe, model
 from tax.uk import aa, uiaa
 
 common.set_page_config(
@@ -116,7 +118,7 @@ for key, value in default_state.items():
 # About
 #
 
-def about():
+def about() -> str:
     with open(os.path.join(os.path.dirname(__file__), '..', 'rtp', 'README.md'), 'rt') as stream:
         return stream.read()
 
@@ -290,16 +292,16 @@ st.header('Results')
 
 params = {key: value for key, value in st.session_state.items() if key in default_state}
 
-def perc_xform(x):
+def perc_xform(x:float) -> float:
     return x*.01
 
-def number_list_xform(s):
+def number_list_xform(s:str) -> list[float]:
     if s:
         return [float(n) for n in s.split(';')]
     else:
         return []
 
-state_xforms =  {
+state_xforms: dict[str, Callable[[Any], Any]] = {
     'inflation_rate': perc_xform,
     'sipp_growth_rate_1': perc_xform,
     'sipp_growth_rate_2': perc_xform,
@@ -329,7 +331,7 @@ if params['db_payments_1'] or params['db_payments_2']:
 
 # https://docs.streamlit.io/library/advanced-features/caching
 #@st.cache_data(ttl=3600, max_entries=1024)
-def run(params):
+def run(params:dict[str, Any]) -> Result:
     return model(**params)
 
 try:
@@ -355,7 +357,7 @@ with col4:
 float_format = '{:,.0f}'
 perc_format = '{:.1%}'
 delta_format = '{:+,.0f}'
-formatters = {
+formatters: dict[Any, Any] = {
     'year': '{:}'.format,
     'sipp_delta_1': delta_format,
     'sipp_delta_2': delta_format,
@@ -381,13 +383,13 @@ s.format(formatters, subset=list(formatters.keys()))
 
 s.relabel_index(list(column_headers.values()), axis='columns')
 
-hidden_columns = []
+hidden_columns: list[Hashable] = []
 if not st.session_state.joint:
     hidden_columns += [name for name in column_headers if name.endswith('_2')]
 if hidden_columns:
     s.hide(axis='columns', subset=hidden_columns)
 
-s.set_properties(**{'font-size': '10pt'})
+s.set_properties(**{'font-size': '10pt'})  # type: ignore[arg-type]
 s.set_table_styles([
     {'selector': 'td', 'props': 'text-align: right; padding:0px 2px 0px 2px;'}
 ])

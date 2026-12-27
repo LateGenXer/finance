@@ -255,7 +255,7 @@ def test_uk_tax_lp(income:int, cg:int, income_tax, cgt:float, ma:int):
     prob = lp.LpProblem("test_uk_tax_lp")
     itt = uk.IncomeTaxThresholds()
     income_tax_, cgt_ = model.uk_tax_lp(prob, income, cg, itt, marriage_allowance=ma)
-    prob.setObjective(income_tax_ + cgt_)
+    prob.setObjective(income_tax_ + cgt_)  # type: ignore[arg-type]
     model.solve(prob)
     assert lp.value(income_tax_) == pytest.approx(income_tax, abs=1e-2)
     assert lp.value(cgt_) == pytest.approx(cgt, abs=1e-2)

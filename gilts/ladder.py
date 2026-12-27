@@ -15,6 +15,7 @@ import logging
 import math
 import operator
 import typing
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import pandas as pd
@@ -30,7 +31,7 @@ from .gilts import Gilt, GiltPrices, IndexLinkedGilt, Issued
 EventKind = enum.IntEnum("EventKind", ['CASH_FLOW', 'CONSUMPTION', 'TAX_YEAR_END', 'TAX_PAYMENT'])
 
 
-def schedule(count, amount, shift, start_date, start=0):
+def schedule(count:int, amount:float, shift:Callable[[datetime.date, int], datetime.date], start_date:datetime.date, start:int=0) -> list[tuple[datetime.date, float]]:
     result = []
     for i in range(start, start + count):
         d = shift(start_date, i)
@@ -38,7 +39,7 @@ def schedule(count, amount, shift, start_date, start=0):
     return result
 
 
-def schedule_from_csv(stream):
+def schedule_from_csv(stream:typing.TextIO) -> pd.DataFrame:
     df = pd.read_csv(stream, header=0, names=['Date', 'Value'], parse_dates=['Date'])
     df['Date'] = df['Date'].dt.date
     return df.sort_values(by=['Date'])
@@ -47,14 +48,14 @@ def schedule_from_csv(stream):
 class Description:
     '''Deferred description.'''
 
-    def __init__(self, fmt, **kwargs):
+    def __init__(self, fmt:str, **kwargs:Any) -> None:
         self.fmt = fmt
         self.kwargs = kwargs
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.fmt.format(**{k: lp.value(v) if isinstance(v, (lp.LpVariable, lp.LpAffineExpression)) else v for k, v in self.kwargs.items()})
 
-    def __repr__(self):  # pragma: no cover
+    def __repr__(self) -> str:  # pragma: no cover
         return repr(self.fmt.format(**{k: math.nan if isinstance(v, (lp.LpVariable, lp.LpAffineExpression)) else v for k, v in self.kwargs.items()}))
 
 
@@ -66,8 +67,9 @@ class BondLadder:
     lag = 0
 
 
-    def __init__(self, issued, prices, schedule):
+    def __init__(self, issued:Issued, prices:GiltPrices, schedule:Sequence[tuple[datetime.date, float]]) -> None:
         self.issued = issued
+        assert issued.rpi_series is not None
         self.rpi_series = issued.rpi_series
         self.prices = prices
         self.schedule = schedule
@@ -75,7 +77,7 @@ class BondLadder:
         self.cash_flow_df:pd.DataFrame|None = None
         self.today = datetime.datetime.now(datetime.UTC).date()
 
-    def solve(self):
+    def solve(self) -> None:
         today = self.today
         date, amount = self.schedule[0]
         yearly_consumption = amount * 365.25 / (date - today).days
@@ -89,8 +91,8 @@ class BondLadder:
             kind: EventKind
             operand: Any
 
-        events = []
-        transactions = []
+        events: list[Event] = []
+        transactions: list[tuple[datetime.date, float]] = []
 
         # Add consumption events
         d = today
@@ -117,7 +119,7 @@ class BondLadder:
                 d = d.replace(year=d.year + 1)
 
         initial_cash = lp.LpVariable('initial_cash', 0)
-        total_cost = initial_cash
+        total_cost: lp.Operand = initial_cash
 
         settlement_date = next_business_day(today)
 
@@ -146,19 +148,20 @@ class BondLadder:
             dirty_price = g.dirty_price(clean_price, settlement_date)
             ytm = g.ytm(dirty_price, settlement_date=settlement_date)
 
-            quantity = lp.LpVariable(tidm, 0)
+            quantity: lp.Operand = lp.LpVariable(tidm, 0)
             cost = quantity * dirty_price
             total_cost = total_cost + cost
 
             holding = Holding(g, tidm, clean_price, dirty_price, quantity)
 
-            cash_flows = list(g.cash_flows(settlement_date))
-            assert cash_flows
+            gilt_cash_flows = list(g.cash_flows(settlement_date))
+            assert gilt_cash_flows
 
             consumption_dates = [d for d, v in self.schedule]
 
-            income = quantity * -accrued_interest
-            for d, amount in cash_flows[:-1]:
+            income: lp.Operand = quantity * -accrued_interest
+            operand: tuple[lp.Operand, lp.Operand|None]
+            for d, amount in gilt_cash_flows[:-1]:
                 if self.lag:
                     while consumption_dates and consumption_dates[0] <= d:
                         cd = consumption_dates.pop(0)
@@ -185,7 +188,7 @@ class BondLadder:
                     income = 0
 
             # Sell/redemption
-            d, amount = cash_flows[-1]
+            d, amount = gilt_cash_flows[-1]
             assert d == maturity
             if maturity <= last_consuption:
                 assert income == 0
@@ -207,16 +210,16 @@ class BondLadder:
             balance: typing.Any = math.nan
             income: typing.Any = math.nan
 
-        cash_flows = []
+        cash_flows: list[CashFlow] = []
 
         # Initial cash deposit
-        balance = initial_cash
+        balance: lp.Operand = initial_cash
         cash_flows.append(CashFlow(date=today, description="Deposit", incoming=initial_cash, balance=balance))
 
         interest_desc = "Interest"
 
-        accrued_income = 0
-        tax_due = None
+        accrued_income: lp.Operand = 0
+        tax_due: lp.Operand|None = None
         prev_date = today
         for ev in events:
             #pp(event)
@@ -235,13 +238,13 @@ class BondLadder:
 
             incoming = None
             outgoing = None
-            income = None
+            taxable = None
             if ev.kind == EventKind.CONSUMPTION:
                 outgoing = ev.operand
             elif ev.kind == EventKind.CASH_FLOW:
-                incoming, income = ev.operand
-                if income is not None:
-                    accrued_income = accrued_income + income
+                incoming, taxable = ev.operand
+                if taxable is not None:
+                    accrued_income = accrued_income + taxable
             elif ev.kind == EventKind.TAX_YEAR_END:
                 assert tax_due is None
                 marginal_income_tax = self.marginal_income_tax
@@ -273,12 +276,13 @@ class BondLadder:
                     prob += v == balance - outgoing
                     balance = v
                 cf.outgoing = outgoing
-            if income is not None:
-                cf.income = income
+            if taxable is not None:
+                cf.income = taxable
             cf.balance = balance
 
             cash_flows.append(cf)
 
+        assert isinstance(total_cost, (lp.LpVariable, lp.LpAffineExpression))
         prob.setObjective(total_cost)
 
         prob.checkDuplicateVars()
@@ -391,7 +395,7 @@ class BondLadder:
         dates, values = zip(*transactions)
         self.yield_ = xirr(values, dates)
 
-    def print(self):
+    def print(self) -> None:
         assert self.buy_df is not None
         print(self.buy_df.to_string(
             justify='center',
@@ -428,7 +432,7 @@ class BondLadder:
         print(f'Net Yield: {self.yield_:.2%}')
 
 
-def main():
+def main() -> None:
     logging.basicConfig(format='%(asctime)s %(name)s %(levelname)s %(message)s', level=logging.INFO)
 
     argparser = argparse.ArgumentParser()

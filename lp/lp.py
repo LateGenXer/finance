@@ -17,67 +17,72 @@ import operator
 import sys
 import time
 import warnings
+from collections.abc import Callable, Iterator
+from typing import Self
 
 import numpy as np
 from scipy.optimize import linprog  # type: ignore[import-untyped]
 from scipy.sparse import csr_array  # type: ignore[import-untyped]
 
+# What can be added, subtracted, or compared
+type Operand = LpVariable | LpAffineExpression | float
+
 
 class LpVariable:
 
-    def __init__(self, name, lbound=None, ubound=None):
+    def __init__(self, name:str, lbound:float|None=None, ubound:float|None=None) -> None:
         self.name = name
         self._lbound = lbound
         self._ubound = ubound
         self._index:int|None = None
         self._value:float|None = None
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.name
 
-    def _affine(self):
+    def _affine(self) -> LpAffineExpression:
         return LpAffineExpression({self: 1.0}, 0.0)
 
-    def __add__(self, other):
+    def __add__(self, other:Operand) -> LpAffineExpression:
         return self._affine() + other
 
-    def __radd__(self, other):
+    def __radd__(self, other:float) -> LpAffineExpression:
         return self._affine() + other
 
-    def __sub__(self, other):
+    def __sub__(self, other:Operand) -> LpAffineExpression:
         return self._affine() - other
 
-    def __rsub__(self, other):
+    def __rsub__(self, other:float) -> LpAffineExpression:
         return other - self._affine()
 
-    def __neg__(self):
+    def __neg__(self) -> LpAffineExpression:
         return LpAffineExpression({self: -1.0}, 0.0)
 
-    def __mul__(self, other):
+    def __mul__(self, other:float) -> LpAffineExpression|float:
         return self._affine() * other
 
-    def __rmul__(self, other):
+    def __rmul__(self, other:float) -> LpAffineExpression|float:
         return other * self._affine()
 
-    def __truediv__(self, other):
+    def __truediv__(self, other:float) -> LpAffineExpression:
         return self._affine() / other
 
     def __hash__(self) -> int:
         return id(self)
 
-    def __eq__(self, other):
+    def __eq__(self, other:Operand) -> LpConstraint|bool:  # type: ignore[override]
         if isinstance(other, LpVariable):
             return self is other
         else:
             return self._affine() == other
 
-    def __le__(self, other):
+    def __le__(self, other:Operand) -> LpConstraint:
         return self._affine() <= other
 
-    def __ge__(self, other):
+    def __ge__(self, other:Operand) -> LpConstraint:
         return self._affine() >= other
 
     def value(self) -> float:
@@ -85,7 +90,7 @@ class LpVariable:
         return self._value
 
 
-def toAffine(x) -> LpAffineExpression:
+def toAffine(x:Operand) -> LpAffineExpression:
     if isinstance(x, LpAffineExpression):
         return x
     if isinstance(x, LpVariable):
@@ -97,7 +102,7 @@ def toAffine(x) -> LpAffineExpression:
 
 class LpAffineExpression:
 
-    def __init__(self, AX, b):
+    def __init__(self, AX:dict[LpVariable, float], b:float) -> None:
         assert isinstance(AX, dict)
         for x, a in AX.items():
             assert isinstance(x, LpVariable)
@@ -106,15 +111,15 @@ class LpAffineExpression:
         self.AX = AX
         self.b = b
 
-    def __str__(self):
+    def __str__(self) -> str:
         return ' '.join([f'{a:+g}*{x.name}' for x, a in self.AX.items()] + [f'{self.b:+g}'])
 
-    def _unary(self, op):
+    def _unary(self, op:Callable[[float], float]) -> LpAffineExpression:
         AX = {x: op(a) for x, a in self.AX.items()}
         b = op(self.b)
         return LpAffineExpression(AX, b)
 
-    def _binary(self, other, op):
+    def _binary(self, other:Operand, op:Callable[[float, float], float]) -> LpAffineExpression:
         other = toAffine(other)
         AX = self.AX.copy()
         for x, a in other.AX.items():
@@ -122,30 +127,30 @@ class LpAffineExpression:
         b = op(self.b, other.b)
         return LpAffineExpression(AX, b)
 
-    def __iadd__(self, other):
+    def __iadd__(self, other:Operand) -> LpAffineExpression:  # noqa: PYI034
         warnings.warn('in-place addition is not compatible with PuLP', stacklevel=2)
         return self + other
 
-    def __add__(self, other):
+    def __add__(self, other:Operand) -> LpAffineExpression:
         return self._binary(other, operator.add)
 
-    def __radd__(self, other):
+    def __radd__(self, other:float) -> LpAffineExpression:
         return self + other
 
-    def __isub__(self, other):
+    def __isub__(self, other:Operand) -> LpAffineExpression:  # noqa: PYI034
         warnings.warn('in-place subtraction is not compatible with PuLP', stacklevel=2)
         return self - other
 
-    def __sub__(self, other):
+    def __sub__(self, other:Operand) -> LpAffineExpression:
         return self._binary(other, operator.sub)
 
-    def __rsub__(self, other):
+    def __rsub__(self, other:float) -> LpAffineExpression:
         return other + -self
 
-    def __neg__(self):
+    def __neg__(self) -> LpAffineExpression:
         return toAffine(0.0) - self
 
-    def __mul__(self, other):
+    def __mul__(self, other:float) -> LpAffineExpression|float:
         assert isinstance(other, (float, int))
         if other == 0.0:
             return 0.0
@@ -154,26 +159,26 @@ class LpAffineExpression:
         else:
             return self._unary(lambda a: a * other)
 
-    def __rmul__(self, other):
+    def __rmul__(self, other:float) -> LpAffineExpression|float:
         return self * other
 
-    def __truediv__(self, other):
+    def __truediv__(self, other:float) -> LpAffineExpression:
         assert isinstance(other, (float, int))
         if other == 1.0:
             return self
         else:
             return self._unary(lambda a: a / other)
 
-    def __eq__(self, other):
+    def __eq__(self, other:Operand) -> LpConstraint:  # type: ignore[override]
         return LpConstraint(self - other, LpConstraintEQ)
 
-    def __le__(self, other):
+    def __le__(self, other:Operand) -> LpConstraint:
         return LpConstraint(self - other, LpConstraintLE)
 
-    def __ge__(self, other):
+    def __ge__(self, other:Operand) -> LpConstraint:
         return LpConstraint(self - other, LpConstraintGE)
 
-    def value(self):
+    def value(self) -> float:
         res = self.b
         for x, a in self.AX.items():
             assert x._value is not None
@@ -186,11 +191,11 @@ LpConstraintLE, LpConstraintGE, LpConstraintEQ = range(3)
 
 class LpConstraint:
 
-    def __init__(self, lhs, sense):
+    def __init__(self, lhs:LpAffineExpression, sense:int) -> None:
         self.lhs = lhs
         self.sense = sense
 
-    def __str__(self):
+    def __str__(self) -> str:
         return '%s %s 0' % (self.lhs, ['<=', '>=', '=='][self.sense])
 
 
@@ -204,7 +209,7 @@ LpStatusNotSolved  =  0
 LpStatusOptimal    =  1
 
 
-_status_map = [
+_status_map: list[int] = [
     LpStatusOptimal,    # 0. Optimization proceeding nominally.
     LpStatusNotSolved,  # 1. Iteration limit reached.
     LpStatusInfeasible, # 2. Problem appears to be infeasible.
@@ -215,17 +220,17 @@ _status_map = [
 
 class LpProblem:
 
-    def __init__(self, name=None, sense=LpMinimize):
-        self.constraints = []
-        self.objective = None
+    def __init__(self, name:str|None=None, sense:int=LpMinimize) -> None:
+        self.constraints: list[LpConstraint] = []
+        self.objective: LpAffineExpression|None = None
         assert sense == LpMinimize
-        self.vd = {}
+        self.vd: dict[str, LpVariable] = {}
 
-    def addConstraint(self, constraint):
+    def addConstraint(self, constraint:LpConstraint) -> None:
         assert isinstance(constraint, LpConstraint)
         self.constraints.append(constraint)
 
-    def setObjective(self, objective):
+    def setObjective(self, objective:LpVariable|LpAffineExpression) -> None:
         if isinstance(objective, LpVariable):
             objective = toAffine(objective)
         else:
@@ -233,7 +238,7 @@ class LpProblem:
         assert self.objective is None
         self.objective = objective
 
-    def __iadd__(self, other):
+    def __iadd__(self, other:LpConstraint|LpVariable|LpAffineExpression|bool) -> Self:
         if other is True:
             pass
         elif isinstance(other, LpConstraint):
@@ -244,7 +249,7 @@ class LpProblem:
             raise TypeError(other)
         return self
 
-    def checkDuplicateVars(self):
+    def checkDuplicateVars(self) -> None:
         variables = set(self._iter_variables())
         unique = set()
         duplicates = set()
@@ -256,17 +261,17 @@ class LpProblem:
         if duplicates:
             raise ValueError(duplicates)
 
-    def _iter_affines(self):
+    def _iter_affines(self) -> Iterator[LpAffineExpression]:
         for constraint in self.constraints:
             yield constraint.lhs
         assert self.objective is not None
         yield self.objective
 
-    def _iter_variables(self):
+    def _iter_variables(self) -> Iterator[LpVariable]:
         for e in self._iter_affines():
             yield from e.AX
 
-    def solve(self, solver=0):
+    def solve(self, solver:int=0) -> int:
         msg = solver != 0
 
         # https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.linprog.html
@@ -367,13 +372,14 @@ class LpProblem:
         else:
             sys.stderr.write(res.message + '\n')
 
-        return _status_map[res.status]
+        status: int = res.status
+        return _status_map[status]
 
-    def variablesDict(self):
+    def variablesDict(self) -> dict[str, LpVariable]:
         return self.vd
 
 
-def value(x):
+def value(x:Operand) -> float:
     if isinstance(x, (float, int)):
         return x
     else:
@@ -381,17 +387,17 @@ def value(x):
         return x.value()
 
 
-def GLPK_CMD(msg=0):
+def GLPK_CMD(msg:int=0) -> int:
     return msg
 
 
-def PULP_CBC_CMD(msg=0):
+def PULP_CBC_CMD(msg:int=0) -> int:
     return msg
 
 
-def COIN_CMD(msg=0):
+def COIN_CMD(msg:int=0) -> int:
     return msg
 
 
-def listSolvers(onlyAvailable=False):
+def listSolvers(onlyAvailable:bool=False) -> list[str]:
     return ['GLPK_CMD', 'PULP_CBC_CMD', 'COIN_CMD']

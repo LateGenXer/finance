@@ -8,14 +8,17 @@
 
 import dataclasses
 import sys
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import lp
 import tax.jp as JP
 import tax.pt as PT
 import tax.uk as UK
+
+if TYPE_CHECKING:
+    import pandas as pd
 
 verbosity = 0
 
@@ -24,31 +27,31 @@ uid = 0
 
 @dataclasses.dataclass
 class LPState:
-    sipp_uf_1: Any
-    sipp_uf_2: Any
-    sipp_df_1: Any
-    sipp_df_2: Any
-    contrib_1: Any
-    contrib_2: Any
-    tfc_1: Any
-    tfc_2: Any
-    lsa_1: Any
-    lsa_2: Any
-    isa: Any
-    gia: Any
-    cg: Any
-    drawdown_1: Any
-    drawdown_2: Any
-    drawdown_isa: Any
-    drawdown_gia: Any
-    ann_income_1: Any
-    ann_income_2: Any
-    income_gross_1: Any
-    income_gross_2: Any
-    income_net: Any
-    tax_1: Any
-    tax_2: Any
-    cgt: Any
+    sipp_uf_1: lp.Operand
+    sipp_uf_2: lp.Operand
+    sipp_df_1: lp.Operand
+    sipp_df_2: lp.Operand
+    contrib_1: lp.Operand
+    contrib_2: lp.Operand
+    tfc_1: lp.Operand
+    tfc_2: lp.Operand
+    lsa_1: lp.Operand
+    lsa_2: lp.Operand
+    isa: lp.Operand
+    gia: lp.Operand
+    cg: lp.Operand
+    drawdown_1: lp.Operand
+    drawdown_2: lp.Operand
+    drawdown_isa: lp.Operand
+    drawdown_gia: lp.Operand
+    ann_income_1: float
+    ann_income_2: float
+    income_gross_1: lp.Operand
+    income_gross_2: lp.Operand
+    income_net: lp.Operand
+    tax_1: lp.Operand
+    tax_2: lp.Operand
+    cgt: lp.Operand
 
 
 @dataclasses.dataclass
@@ -97,27 +100,28 @@ class Result:
     ls_gia: float = 0
 
 
-def income_tax_lp(prob, gross_income, income_tax_bands, factor=1.0):
+def income_tax_lp(prob:lp.LpProblem, gross_income:lp.Operand, income_tax_bands:Sequence[tuple[int|None, float]], factor:float=1.0) -> lp.Operand:
     global uid
-    total = 0
-    tax = 0
-    lbound = 0
-    for ubound, rate in income_tax_bands:
-        if ubound is None:
+    total: lp.Operand = 0
+    tax: lp.Operand = 0
+    lbound: float = 0
+    for limit, rate in income_tax_bands:
+        ub: float|None
+        if limit is None:
             ub = None
         else:
-            ubound *= factor
+            ubound = limit * factor
             ub = ubound - lbound
+            lbound = ubound
         income_tax_band = lp.LpVariable(f'net_{uid}_{int(rate*1000)}', 0, ub)
         uid += 1
         total = total + income_tax_band
         tax = tax + income_tax_band * rate
-        lbound = ubound
     prob += total == gross_income
     return tax
 
 
-def uk_tax_lp(prob, gross_income, cg, itt:UK.IncomeTaxThresholds, marriage_allowance:int=0):
+def uk_tax_lp(prob:lp.LpProblem, gross_income:lp.Operand, cg:lp.Operand, itt:UK.IncomeTaxThresholds, marriage_allowance:int=0) -> tuple[lp.Operand, lp.Operand]:
     assert not isinstance(marriage_allowance, bool)
     global uid
 
@@ -128,8 +132,8 @@ def uk_tax_lp(prob, gross_income, cg, itt:UK.IncomeTaxThresholds, marriage_allow
 
     income_pa                = lp.LpVariable(f'income_pa_{uid}', 0, personal_allowance)
     income_basic_rate        = lp.LpVariable(f'income_basic_rate_{uid}', 0, basic_rate_allowance)
-    income_higher_rate  :lp.LpVariable|int
-    income_adjusted_rate:lp.LpVariable|int
+    income_higher_rate  :lp.Operand
+    income_adjusted_rate:lp.Operand
     if marriage_allowance == 0:
         income_higher_rate   = lp.LpVariable(f'income_higher_rate_{uid}', 0, higher_rate_allowance)
         income_adjusted_rate = lp.LpVariable(f'income_adjusted_rate_{uid}', 0)
@@ -163,24 +167,24 @@ def uk_tax_lp(prob, gross_income, cg, itt:UK.IncomeTaxThresholds, marriage_allow
     return income_tax, cgt
 
 
-def pt_income_tax_lp(prob, gross_income, factor=1.0):
+def pt_income_tax_lp(prob:lp.LpProblem, gross_income:lp.Operand, factor:float=1.0) -> lp.Operand:
     return income_tax_lp(prob, gross_income, PT.income_tax_bands, factor)
 
 
-def normalize(x, ndigits=None):
+def normalize(x:float, ndigits:int) -> float:
     # https://bugs.python.org/issue45995
     return round(x, ndigits) + 0.0
 
 
 # https://www.investopedia.com/terms/i/inflation_adjusted_return.asp
-def inflation_ajusted_return(return_rate, inflation_rate):
+def inflation_ajusted_return(return_rate:float, inflation_rate:float) -> float:
     return (1.0 + return_rate) / (1.0 + inflation_rate) - 1.0
 
 
 class DCP:
     """Defined Contribution Pension."""
 
-    def __init__(self, prob, uf, df, growth_rate_real, inflation_rate, lsa, nmpa):
+    def __init__(self, prob:lp.LpProblem, uf:lp.Operand, df:lp.Operand, growth_rate_real:float, inflation_rate:float, lsa:lp.Operand, nmpa:int) -> None:
         self.prob = prob
 
         self.uf = uf
@@ -194,10 +198,11 @@ class DCP:
 
         self.nmpa = nmpa
 
-    def contrib(self, contrib):
+    def contrib(self, contrib:lp.Operand) -> None:
         self.uf = self.uf + contrib
 
-    def drawdown(self, drawdown, age):
+    def drawdown(self, drawdown:lp.Operand, age:int) -> lp.Operand:
+        tfc: lp.Operand
         # Flexible-Access Drawdown
         if age >= self.nmpa:
             tfc = self.tfc_lp(age)
@@ -215,7 +220,7 @@ class DCP:
 
         return tfc
 
-    def tfc_lp(self, age):
+    def tfc_lp(self, age:int) -> lp.LpVariable:
         global uid
         crystalized_tfc = lp.LpVariable(f'crystalized_tfc_{uid}', 0)
         crystalized_inc = lp.LpVariable(f'crystalized_inc_{uid}', 0)
@@ -232,14 +237,14 @@ class DCP:
 
 @dataclasses.dataclass
 class GIALot:
-    value: Any
+    value: lp.Operand
     cost_ratio: float  # cost / value, before discounting by `age` years of growth
     age: int
 
 
 class GIA:
 
-    def __init__(self, prob, balance, gains, growth_rate, inflation_rate):
+    def __init__(self, prob:lp.LpProblem, balance:float, gains:float, growth_rate:float, inflation_rate:float) -> None:
         self.prob = prob
 
         # Lots, most recent first
@@ -249,14 +254,14 @@ class GIA:
         self.inflation_rate = inflation_rate
         self.growth_rate_real = inflation_ajusted_return(self.growth_rate, self.inflation_rate)
 
-    def deposit(self, amount):
+    def deposit(self, amount:lp.Operand) -> None:
         self.lots.append(GIALot(amount, 1.0, 1))
 
-    def flow(self, inflation_adjusted=False):
+    def flow(self, inflation_adjusted:bool=False) -> tuple[lp.Operand, lp.Operand]:
         global uid
 
-        total = 0
-        gains = 0
+        total: lp.Operand = 0
+        gains: lp.Operand = 0
 
         purchase = lp.LpVariable(f'gia_purchase_{uid}', 0)
         self.lots.insert(0, GIALot(purchase, 1.0, 0))
@@ -280,8 +285,8 @@ class GIA:
         return total - purchase, gains
 
 
-    def value(self):
-        total = 0
+    def value(self) -> lp.Operand:
+        total: lp.Operand = 0
         for lot in self.lots:
             total = total + lot.value
         return total
@@ -293,7 +298,7 @@ class GIA:
 eps = 2**-14
 
 
-def solve(prob):
+def solve(prob:lp.LpProblem) -> None:
     prob.checkDuplicateVars()
 
     #prob.writeLP('retirement.lp')
@@ -318,46 +323,46 @@ def solve(prob):
 
 
 def model(
-        joint,
-        dob_1,
-        dob_2,
-        present_year,
-        retirement_year,
-        inflation_rate,
-        retirement_income_net,
-        country,
-        sipp_1,
-        sipp_2,
-        sipp_df_1,
-        sipp_df_2,
-        sipp_growth_rate_1,
-        sipp_growth_rate_2,
-        sipp_contrib_1,
-        sipp_contrib_2,
-        sipp_extra_contrib,
-        db_payments_1,
-        db_payments_2,
-        db_ages_1,
-        db_ages_2,
-        lsa_ratio_1,
-        lsa_ratio_2,
-        isa,
-        isa_growth_rate,
-        gia,
-        gia_gains,
-        gia_growth_rate,
-        misc_contrib,
-        marginal_income_tax_1,
-        marginal_income_tax_2,
-        state_pension_years_1,
-        state_pension_years_2,
-        lump_sum,
-        aa_1,
-        aa_2,
+        joint:bool,
+        dob_1:int,
+        dob_2:int,
+        present_year:int,
+        retirement_year:int,
+        inflation_rate:float,
+        retirement_income_net:float,
+        country:str,
+        sipp_1:float,
+        sipp_2:float,
+        sipp_df_1:float,
+        sipp_df_2:float,
+        sipp_growth_rate_1:float,
+        sipp_growth_rate_2:float,
+        sipp_contrib_1:float,
+        sipp_contrib_2:float,
+        sipp_extra_contrib:bool,
+        db_payments_1:Sequence[float],
+        db_payments_2:Sequence[float],
+        db_ages_1:Sequence[float],
+        db_ages_2:Sequence[float],
+        lsa_ratio_1:float,
+        lsa_ratio_2:float,
+        isa:float,
+        isa_growth_rate:float,
+        gia:float,
+        gia_gains:float,
+        gia_growth_rate:float,
+        misc_contrib:float,
+        marginal_income_tax_1:float,
+        marginal_income_tax_2:float,
+        state_pension_years_1:int,
+        state_pension_years_2:int,
+        lump_sum:float,
+        aa_1:float,
+        aa_2:float,
         marriage_allowance:bool,
-        end_age,
+        end_age:int,
         exchange_rates:Mapping[str, Decimal | float] = {},
-    ):
+    ) -> Result:
 
     if joint:
         N = 2
@@ -406,10 +411,17 @@ def model(
     prob = lp.LpProblem("Retirement")
 
     max_income = retirement_income_net == 0
+    income: lp.Operand
     if max_income:
-        retirement_income_net = lp.LpVariable("income", 0)
+        income = lp.LpVariable("income", 0)
+    else:
+        income = retirement_income_net
 
-    isa_allowance = UK.isa_allowance
+    isa_allowance: float = UK.isa_allowance
+
+    uf_1: lp.Operand = sipp_1
+    uf_2: lp.Operand = sipp_2
+    isa_balance: lp.Operand = isa
 
     # XXX: Lump sum analysis
     if lump_sum:
@@ -422,9 +434,9 @@ def model(
         ls_sipp_gross_2 = ls_sipp_2 * (1.0 / (1.0 - max(marginal_income_tax_2, 0.20)))
         prob += sipp_contrib_1 + ls_sipp_gross_1 <= aa_1
         prob += sipp_contrib_2 + ls_sipp_gross_2 <= aa_2
-        sipp_1 = sipp_1 + ls_sipp_gross_1
-        sipp_2 = sipp_2 + ls_sipp_gross_2
-        isa    = isa    + ls_isa
+        uf_1 = uf_1 + ls_sipp_gross_1
+        uf_2 = uf_2 + ls_sipp_gross_2
+        isa_balance = isa_balance + ls_isa
 
     nmpa_1 = UK.nmpa(dob_1)
     nmpa_2 = UK.nmpa(dob_2)
@@ -432,14 +444,14 @@ def model(
     lsa_1 = lsa * lsa_ratio_1
     lsa_2 = lsa * lsa_ratio_2
 
-    sipp_1 = DCP(prob=prob, uf=sipp_1, df=sipp_df_1, growth_rate_real = sipp_growth_rate_real_1, inflation_rate=inflation_rate, lsa=lsa_1, nmpa=nmpa_1)
-    sipp_2 = DCP(prob=prob, uf=sipp_2, df=sipp_df_2, growth_rate_real = sipp_growth_rate_real_2, inflation_rate=inflation_rate, lsa=lsa_2, nmpa=nmpa_2)
+    dcp_1 = DCP(prob=prob, uf=uf_1, df=sipp_df_1, growth_rate_real = sipp_growth_rate_real_1, inflation_rate=inflation_rate, lsa=lsa_1, nmpa=nmpa_1)
+    dcp_2 = DCP(prob=prob, uf=uf_2, df=sipp_df_2, growth_rate_real = sipp_growth_rate_real_2, inflation_rate=inflation_rate, lsa=lsa_2, nmpa=nmpa_2)
 
-    gia = GIA(prob=prob, balance=gia, gains=gia_gains, growth_rate=gia_growth_rate, inflation_rate=inflation_rate)
+    gia_lots = GIA(prob=prob, balance=gia, gains=gia_gains, growth_rate=gia_growth_rate, inflation_rate=inflation_rate)
     if lump_sum:
-        gia.deposit(ls_gia * (1 - eps))
+        gia_lots.deposit(ls_gia * (1 - eps))
 
-    states = {}
+    states: dict[int, LPState] = {}
 
     # XXX: SIPP contributions
     # https://www.gov.uk/government/publications/rates-and-allowances-pension-schemes/pension-schemes-rates#member-contributions
@@ -451,6 +463,20 @@ def model(
         sipp_contrib_limit_2 = min(sipp_contrib_2 * 1.30, sipp_contrib_limit, UK.mpaa)
 
     itt = UK.IncomeTaxThresholds()
+
+    contrib_1: lp.Operand
+    contrib_2: lp.Operand
+    drawdown_1: lp.Operand
+    drawdown_2: lp.Operand
+    drawdown_isa: lp.Operand
+    income_gross_1: lp.Operand
+    income_gross_2: lp.Operand
+    income_net: lp.Operand
+    cg_1: lp.Operand
+    cg_2: lp.Operand
+    tax_1: lp.Operand
+    tax_2: lp.Operand
+    cgt: lp.Operand
 
     for yr in range(present_year, end_year):
         retirement = yr >= retirement_year
@@ -477,37 +503,36 @@ def model(
                 if age_2 < 75 and joint:
                     contrib_2 = lp.LpVariable(f'contrib_2@{yr}', 0, sipp_contrib_limit_2)
 
-        sipp_1.contrib(contrib_1)
-        sipp_2.contrib(contrib_2)
+        dcp_1.contrib(contrib_1)
+        dcp_2.contrib(contrib_2)
 
         # Don't drawdown pension pre-retirement if there's a chance of violating MPAA
         drawdown_1 = lp.LpVariable(f'dd_1@{yr}', 0) if age_1 >= nmpa_1 and (retirement or sipp_contrib_1 <= UK.mpaa) else 0
         drawdown_2 = lp.LpVariable(f'dd_2@{yr}', 0) if age_2 >= nmpa_2 and (retirement or sipp_contrib_2 <= UK.mpaa) else 0
 
-        tfc_1 = sipp_1.drawdown(drawdown_1, age=age_1)
-        tfc_2 = sipp_2.drawdown(drawdown_2, age=age_2)
+        tfc_1 = dcp_1.drawdown(drawdown_1, age=age_1)
+        tfc_2 = dcp_2.drawdown(drawdown_2, age=age_2)
 
-        drawdown_isa:lp.LpVariable|int
         if uk_yr:
             isa_allowance_yr = isa_allowance*N
             drawdown_isa = lp.LpVariable(f'dd_isa@{yr}', -isa_allowance_yr)  # Bed & ISA
-            isa = isa - drawdown_isa
-            prob += isa >= 0
-            isa *= 1.0 + isa_growth_rate_real
+            isa_balance = isa_balance - drawdown_isa
+            prob += isa_balance >= 0
+            isa_balance *= 1.0 + isa_growth_rate_real
         elif yr == retirement_year:
-            drawdown_isa = isa
-            isa = 0
+            drawdown_isa = isa_balance
+            isa_balance = 0
         else:
             drawdown_isa = 0
-            assert isa == 0
+            assert isa_balance == 0
         if yr < 2030:
             isa_allowance /= 1.0 + inflation_rate
 
         # XXX: PT capital gains are inflation adjusted, but with a 24 month lag, which is currently ignored
-        drawdown_gia, cg = gia.flow(not uk_yr and country == 'PT')
+        drawdown_gia, cg = gia_lots.flow(not uk_yr and country == 'PT')
 
-        sipp_1.uf *= 1.0 + eps
-        sipp_2.uf *= 1.0 + eps
+        dcp_1.uf *= 1.0 + eps
+        dcp_2.uf *= 1.0 + eps
 
         # State pension
         spa_1 = UK.state_pension_age(dob_1)
@@ -533,7 +558,6 @@ def model(
 
         if uk_yr:
             # UK
-            cg_2:lp.LpVariable|int
             if joint:
                 cg_1 = lp.LpVariable(f'cg_1@{yr}', 0)
                 cg_2 = lp.LpVariable(f'cg_2@{yr}', 0)
@@ -594,8 +618,8 @@ def model(
             incomings = incomings + misc_contrib
         outgoings = tax_1 + tax_2 + cgt
         if yr >= retirement_year:
-            income_net = retirement_income_net
-            outgoings = outgoings + retirement_income_net
+            income_net = income
+            outgoings = outgoings + income
             outgoings = outgoings + contrib_1*0.80
             outgoings = outgoings + contrib_2*0.80
         else:
@@ -604,18 +628,18 @@ def model(
         prob += incomings == outgoings
 
         states[yr] = LPState(
-            sipp_uf_1=sipp_1.uf,
-            sipp_uf_2=sipp_2.uf,
-            sipp_df_1=sipp_1.df,
-            sipp_df_2=sipp_2.df,
+            sipp_uf_1=dcp_1.uf,
+            sipp_uf_2=dcp_2.uf,
+            sipp_df_1=dcp_1.df,
+            sipp_df_2=dcp_2.df,
             contrib_1=contrib_1,
             contrib_2=contrib_2,
             tfc_1=tfc_1,
             tfc_2=tfc_2,
-            lsa_1=sipp_1.lsa,
-            lsa_2=sipp_2.lsa,
-            isa=isa,
-            gia=gia.value(),
+            lsa_1=dcp_1.lsa,
+            lsa_2=dcp_2.lsa,
+            isa=isa_balance,
+            gia=gia_lots.value(),
             cg=cg,
             drawdown_1=drawdown_1,
             drawdown_2=drawdown_2,
@@ -641,23 +665,19 @@ def model(
             itt.income_tax_threshold_45 = itt.pa_limit + 2*itt.income_tax_threshold_20
 
     if max_income:
-        prob.setObjective(-retirement_income_net)
+        assert isinstance(income, lp.LpVariable)
+        prob.setObjective(-income)
     else:
         # TODO: IHT
-        net_worth = sipp_1.uf + sipp_2.uf + sipp_1.df + sipp_2.df + isa + gia.value()
+        net_worth = dcp_1.uf + dcp_2.uf + dcp_1.df + dcp_2.df + isa_balance + gia_lots.value()
+        assert isinstance(net_worth, lp.LpAffineExpression)
         prob.setObjective(-net_worth)
 
     solve(prob)
 
-    result.net_worth_end = normalize(lp.value(sipp_1.uf + sipp_1.df + sipp_2.uf + sipp_2.df + isa + gia.value()), 0)
+    result.net_worth_end = normalize(lp.value(dcp_1.uf + dcp_1.df + dcp_2.uf + dcp_2.df + isa_balance + gia_lots.value()), 0)
 
-    if max_income:
-        result.retirement_income_net = lp.value(retirement_income_net)
-    else:
-        result.retirement_income_net = retirement_income_net
-
-    if max_income:
-        retirement_income_net = lp.value(retirement_income_net)
+    result.retirement_income_net = lp.value(income)
 
     for yr in range(present_year, end_year):
         s = states[yr]
@@ -811,7 +831,7 @@ column_headers = {
 }
 
 
-def dataframe(data):
+def dataframe(data:Sequence[ResState]) -> pd.DataFrame:
     import pandas as pd
 
     df = pd.DataFrame(data)
@@ -819,7 +839,7 @@ def dataframe(data):
     return df
 
 
-def run(params):
+def run(params:Mapping[str, Any]) -> None:
 
     result = model(**params)
 
@@ -847,8 +867,8 @@ def run(params):
 
     print(df.to_string(
         index=False,
-        columns=column_headers.keys(),
-        header=column_headers.values(),
+        columns=list(column_headers.keys()),
+        header=list(column_headers.values()),
         justify='center',
         float_format=float_format,
         formatters=formatters

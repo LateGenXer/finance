@@ -103,7 +103,7 @@ def test_variable_mul():
     x = lp.LpVariable("x", xv)
     e = x * yv
     prob = lp.LpProblem()
-    prob += e
+    prob += e  # type: ignore[arg-type]
     status = prob.solve()
     assert status == lp.LpStatusOptimal
     assert lp.value(e) == xv * yv
@@ -229,13 +229,13 @@ def test_status_infeasible():
 def test_variable_add_type_error():
     x = lp.LpVariable("x", xv)
     with pytest.raises(TypeError):
-        x + complex(0, 1)
+        x + complex(0, 1)  # type: ignore[operator]
 
 
 def test_problem_iadd_type_error():
     prob = lp.LpProblem()
     with pytest.raises(TypeError):
-        prob += None
+        prob += None  # type: ignore[arg-type]
 
 
 def test_value():

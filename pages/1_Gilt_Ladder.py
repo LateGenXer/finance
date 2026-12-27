@@ -123,7 +123,7 @@ Overestimating the cash interest rate might adversely impact the realized return
 # Withdrawal schedule
 advanced = schedule_file is not None
 if not advanced:
-    shift:typing.Callable[[datetime.date], datetime.date]
+    shift:typing.Callable[[datetime.date, int], datetime.date]
     if frequency == 'Yearly':
         shift = shift_year
         amount = st.session_state.year_amount
@@ -135,9 +135,9 @@ if not advanced:
         count = st.session_state.year_count * 12
     if start_date is None:
         # Default to a year/month from today, as determined by the frequency
-        s = schedule(count, amount, shift, today, start=1)
+        sched = schedule(count, amount, shift, today, start=1)
     else:
-        s = schedule(count, amount, shift, start_date)
+        sched = schedule(count, amount, shift, start_date)
 else:
     # To convert to a string based IO:
     assert schedule_file is not None
@@ -158,13 +158,13 @@ else:
     assert schedule_df['Date'].min() >= min_start_date
     assert schedule_df['Value'].min() > 0
 
-    s = list(schedule_df.itertuples(index=False))
+    sched = list(schedule_df.itertuples(index=False))
 
 
 rpi_series = common.get_latest_rpi()
 issued = common.get_issued_gilts(rpi_series)
 prices = common.get_latest_gilt_close_prices()
-bl = BondLadder(issued, prices, s)
+bl = BondLadder(issued, prices, sched)
 bl.index_linked = index_linked
 bl.marginal_income_tax = st.session_state.marginal_income_tax
 bl.interest_rate = st.session_state.interest_rate * .01
@@ -209,7 +209,7 @@ tab1, tab2, tab3, tab4 = st.tabs(["Implementation", "Cash Flow", "Export", "Abou
 currency_format = '{:,.2f}'
 
 # https://www.gov.uk/guidance/style-guide/a-to-z-of-gov-uk-style
-def date_format(d):
+def date_format(d:datetime.date) -> str:
     return f'{d.day} {d:%B} {d.year}'
 
 with tab1:
@@ -225,6 +225,7 @@ with tab1:
     if st.session_state.interest_rate > 0.50:
         st.warning("Make sure you don't overestimate cash interest rate.  Check the (?) icon next to it for guidance.", icon="⚠️")
 
+    assert issued.close_date is not None
     msg  = 'Using:'
     msg += f'\n- gilts in issue on the close of {date_format(issued.close_date)}'
 
@@ -268,7 +269,7 @@ with tab1:
 
     df_ = df[df['Quantity'].lt(.005)]
     slice_ = pd.IndexSlice[df_.index, df_.columns]
-    s.set_properties(opacity='0.25', subset=slice_)  # type: ignore[arg-type]
+    s.set_properties(opacity='0.25', subset=slice_)
     s.set_properties(**{'font-weight': 'bold'}, subset=df.index[-1])
 
     # https://github.com/streamlit/streamlit/issues/4830#issuecomment-1147878371
@@ -338,7 +339,7 @@ From tax year 2027/28 onwards the rate is 4 percentage points higher than the on
 with tab3:
     # https://xlsxwriter.readthedocs.io/example_pandas_multiple.html
     @st.cache_data
-    def to_excel(df1, df2):
+    def to_excel(df1:pd.DataFrame, df2:pd.DataFrame) -> bytes:
         stream = io.BytesIO()
         with pd.ExcelWriter(stream, engine='xlsxwriter') as writer:
             df1.to_excel(writer, index=False, float_format='%.4f', sheet_name='Implementation')
@@ -351,14 +352,14 @@ with tab3:
             currency_format = workbook.add_format({"num_format": "0.00"})
             percent_format = workbook.add_format({"num_format": "0.00%"})
 
-            def apply_format(df, sheet, columns, format):
+            def apply_format(columns:list[str], format:xlsxwriter.format.Format) -> None:
                 names = list(df1.columns)
                 for name in columns:
                     col = names.index(name)
                     sheet1.set_column(col, col, None, format)
 
-            apply_format(df1, sheet1, ["Clean Price", "Dirty Price", "Quantity", "Cost"], currency_format)
-            apply_format(df1, sheet1, ["GRY"], percent_format)
+            apply_format(["Clean Price", "Dirty Price", "Quantity", "Cost"], currency_format)
+            apply_format(["GRY"], percent_format)
 
         return stream.getvalue()
 
@@ -367,7 +368,7 @@ with tab3:
 
 
 @st.cache_data(ttl=24*3600)
-def about():
+def about() -> str:
     with open(os.path.join(os.path.dirname(__file__), '..', 'gilts', 'README.md'), 'rt') as stream:
         return stream.read()
 
