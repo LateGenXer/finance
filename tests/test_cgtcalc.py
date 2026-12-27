@@ -12,6 +12,7 @@ import io
 import json
 import operator
 import os.path
+import random
 import re
 import shutil
 import subprocess
@@ -408,3 +409,39 @@ def test_restructuring(restructuring:str, equivalent:str) -> None:
         return stream.getvalue()
 
     assert calculate(restructuring) == calculate(equivalent)
+
+
+# Once everything is sold, total gains must equal proceeds minus costs,
+# regardless of how shares were matched
+@pytest.mark.parametrize('seed', range(10))
+def test_conservation(seed:int) -> None:
+    rng = random.Random(seed)
+
+    start_date = datetime.date(2020, 4, 6)
+    lines = []
+    expected_gain = Decimal(0)
+    for _ in range(100):
+        # Never sell before buying
+        buy_day, sell_day = sorted(rng.choices(range(3*365), k=2))
+        shares = rng.randint(1, 1000)
+        for kind, day in (('BUY', buy_day), ('SELL', sell_day)):
+            date = start_date + datetime.timedelta(days=day)
+            price = Decimal(rng.randint(500, 1500)).scaleb(-2)
+            charges = Decimal(rng.randint(0, 2000)).scaleb(-2)
+            lines.append(f'{kind} {date:%d/%m/%Y} FOO {shares} {price} {charges}\n')
+            expected_gain += (shares if kind == 'SELL' else -shares) * price - charges
+    rng.shuffle(lines)
+
+    calculator = Calculator(rounding=False)
+    calculator.parse(io.StringIO(''.join(lines)))
+    result = calculator.calculate()
+
+    gain = sum((tyr.gains - tyr.losses for tyr in result.tax_years.values()), Decimal(0))
+
+    # Costs are rounded up to the penny whenever an acquisition is apportioned,
+    # which happens at most twice per row: to the disposal and to the pool
+    rows = sum(len(disposal.table) for tyr in result.tax_years.values() for disposal in tyr.disposals)
+    assert Decimal(0) <= expected_gain - gain <= rows * Decimal('0.02')
+
+    assert result.section104_tables['FOO'][-1].pool_shares == 0
+    assert result.section104_tables['FOO'][-1].pool_cost == 0
