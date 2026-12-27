@@ -25,7 +25,7 @@ def test_is_tidm() -> None:
     for tidm in isin_tidm.values():
         assert lse.is_tidm(tidm)
 
-    for isin in isin_tidm.keys():
+    for isin in isin_tidm:
         assert not lse.is_tidm(isin)
 
     assert not lse.is_tidm('X'*2)
@@ -34,7 +34,7 @@ def test_is_tidm() -> None:
 
 
 def test_is_isin() -> None:
-    for isin in isin_tidm.keys():
+    for isin in isin_tidm:
         assert lse.is_isin(isin)
 
     for tidm in isin_tidm.values():

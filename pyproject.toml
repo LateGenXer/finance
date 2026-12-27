@@ -75,28 +75,16 @@ ignore = [
     "E402",
     "F403",
     "F405",
+    "FLY002",  # static-join-to-f-string
     "UP031",  # printf-string-formatting
 
     # Violated when updating to ruff 0.17, whose defaults check for much more.
     # Fix and remove one at a time.
-    "C408",  # unnecessary-collection-call
-    "FLY002",  # unnecessary-str-join
     "I001",  # unsorted-imports
-    "PIE804",  # unnecessary-dict-kwargs
-    "PIE808",  # unnecessary-range-start
-    "PLR0402",  # manual-from-import
-    "PLR1711",  # useless-return
-    "PLR1716",  # boolean-chained-comparison
-    "PYI041",  # redundant-numeric-union
-    "RUF022",  # unsorted-dunder-all
-    "SIM102",  # collapsible-if
-    "SIM114",  # if-with-identical-branches
-    "SIM118",  # in-dict-keys
-    "UP017",  # datetime-timezone-utc
-    "UP028",  # yield-in-for-loop
-    "UP035",  # deprecated-import
-    "UP037",  # quoted-annotation
 ]
+
+[tool.ruff.lint.flake8-comprehensions]
+allow-dict-calls-with-keyword-arguments = true
 
 [tool.ruff.format]
 quote-style = "single"

@@ -148,7 +148,7 @@ def test_main(monkeypatch, capsys, args:list[str]) -> None:
 
 def test_default_tax_year_end() -> None:
     calculator = Calculator()
-    today = datetime.datetime.now(datetime.timezone.utc).date()
+    today = datetime.datetime.now(datetime.UTC).date()
     assert calculator.tax_year_end.month == 4
     assert calculator.tax_year_end.day == 5
     assert 0 < (calculator.tax_year_end - today).days <= 366 + 31

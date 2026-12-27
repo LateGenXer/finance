@@ -46,7 +46,7 @@ st.title('Gilt Ladder Builder')
 with st.sidebar:
     st.header("Parameters")
 
-    today = datetime.datetime.now(datetime.timezone.utc).date()
+    today = datetime.datetime.now(datetime.UTC).date()
     tab1, tab2 = st.tabs(["Basic", "Advanced"])
     with tab1:
         st.number_input('Withdrawal amount per year:', value=10000, min_value=1, step=1, key='year_amount',
@@ -272,7 +272,7 @@ with tab1:
 
     df_ = df[df['Quantity'].lt(.005)]
     slice_ = pd.IndexSlice[df_.index, df_.columns]
-    s.set_properties(**{'opacity': '0.25'}, subset=slice_)  # type: ignore[arg-type]
+    s.set_properties(opacity='0.25', subset=slice_)  # type: ignore[arg-type]
     s.set_properties(**{'font-weight': 'bold'}, subset=df.index[-1])
 
     # https://github.com/streamlit/streamlit/issues/4830#issuecomment-1147878371

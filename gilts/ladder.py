@@ -76,7 +76,7 @@ class BondLadder:
         self.schedule = schedule
         self.buy_df:pd.DataFrame|None = None
         self.cash_flow_df:pd.DataFrame|None = None
-        self.today = datetime.datetime.now(datetime.timezone.utc).date()
+        self.today = datetime.datetime.now(datetime.UTC).date()
 
     def solve(self):
         today = self.today

@@ -91,14 +91,14 @@ lsa = 268275
 isa_allowance = 20000
 
 
-def _split(allowance:float|int, income:float|int) -> tuple[float|int, float|int, float|int]:
+def _split(allowance:float, income:float) -> tuple[float, float, float]:
     used = min(allowance, income)
     allowance -= used
     income -= used
     return allowance, income, used
 
 
-def tax(itt:IncomeTaxThresholds, income:float|int, capital_gains:float|int = 0, marriage_allowance:float|int = 0) -> tuple[float, float]:
+def tax(itt:IncomeTaxThresholds, income:float, capital_gains:float = 0, marriage_allowance:float = 0) -> tuple[float, float]:
 
     assert itt.income_tax_threshold_45 >= itt.pa_limit + 2*itt.income_tax_threshold_20
 
@@ -147,7 +147,7 @@ class TaxYear(typing.NamedTuple):
         return datetime.date(self.year2, 4, 5)
 
     @classmethod
-    def from_date(cls, date:datetime.date) -> 'TaxYear':
+    def from_date(cls, date:datetime.date) -> TaxYear:
         if date < date.replace(date.year, 4, 6):
             year1, year2 = date.year - 1, date.year
         else:
@@ -167,7 +167,7 @@ class TaxYear(typing.NamedTuple):
         return y
 
     @classmethod
-    def from_string(cls, s:str) -> 'TaxYear':
+    def from_string(cls, s:str) -> TaxYear:
         try:
             s1, s2 = s.split('/', maxsplit=1)
         except ValueError:

@@ -239,9 +239,7 @@ class LpProblem:
             pass
         elif isinstance(other, LpConstraint):
             self.addConstraint(other)
-        elif isinstance(other, LpVariable):
-            self.setObjective(other)
-        elif isinstance(other, LpAffineExpression):
+        elif isinstance(other, (LpVariable, LpAffineExpression)):
             self.setObjective(other)
         else:
             raise TypeError(other)
@@ -267,8 +265,7 @@ class LpProblem:
 
     def _iter_variables(self):
         for e in self._iter_affines():
-            for x in e.AX:
-                yield x
+            yield from e.AX
 
     def solve(self, solver=0):
         msg = solver != 0

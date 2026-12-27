@@ -14,7 +14,8 @@ import sys
 import textwrap
 
 
-from typing import Sequence, Any, BinaryIO, TextIO
+from typing import Any, BinaryIO, TextIO
+from collections.abc import Sequence
 from abc import ABC, abstractmethod
 
 

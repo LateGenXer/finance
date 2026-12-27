@@ -359,7 +359,7 @@ def model(
         aa_2,
         marriage_allowance:bool,
         end_age,
-        exchange_rates:Mapping[str, Decimal | float] = dict(),
+        exchange_rates:Mapping[str, Decimal | float] = {},
     ):
 
     if joint:
@@ -474,12 +474,11 @@ def model(
             # https://techzone.abrdn.com/public/pensions/tech-guide-recycle-tax-free-cash
             contrib_1 = 0
             contrib_2 = 0
-            if sipp_extra_contrib: #XXX
-                if country == 'UK' or yr < retirement_year + 5:
-                    if age_1 < 75:
-                        contrib_1 = lp.LpVariable(f'contrib_1@{yr}', 0, sipp_contrib_limit_1)
-                    if age_2 < 75 and joint:
-                        contrib_2 = lp.LpVariable(f'contrib_2@{yr}', 0, sipp_contrib_limit_2)
+            if sipp_extra_contrib and (country == 'UK' or yr < retirement_year + 5): #XXX
+                if age_1 < 75:
+                    contrib_1 = lp.LpVariable(f'contrib_1@{yr}', 0, sipp_contrib_limit_1)
+                if age_2 < 75 and joint:
+                    contrib_2 = lp.LpVariable(f'contrib_2@{yr}', 0, sipp_contrib_limit_2)
 
         sipp_1.contrib(contrib_1)
         sipp_2.contrib(contrib_2)
@@ -665,10 +664,9 @@ def model(
 
     for yr in range(present_year, end_year):
         s = states[yr]
-        if verbosity > 1:
-            if yr == retirement_year:
-                for n, v in dataclasses.asdict(s).items():
-                    print(f' {n} = {lp.value(v)}')
+        if verbosity > 1 and yr == retirement_year:
+            for n, v in dataclasses.asdict(s).items():
+                print(f' {n} = {lp.value(v)}')
 
         contrib_1 = lp.value(s.contrib_1)
         contrib_2 = lp.value(s.contrib_2)

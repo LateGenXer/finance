@@ -68,7 +68,7 @@ mortgage_rate = st.number_input("Mortgage rate (%)", value=0., min_value=0., max
 #
 
 
-today = datetime.datetime.now(datetime.timezone.utc).date()
+today = datetime.datetime.now(datetime.UTC).date()
 settlement_date = ukcalendar.next_business_day(today)
 
 # transaction cost

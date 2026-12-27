@@ -162,7 +162,7 @@ class Calculator:
 
             # The PMF of all prizes of equal value is given by the Bernoulli distribution
             pmf1 = np.zeros(N)
-            for k in range(0, min(N // value, 12*volume) + 1):
+            for k in range(min(N // value, 12*volume) + 1):
                 pmf1[k * value // 25] = binomial(k, 12*volume, p)
 
             # Ensure the truncated PMF captures the bulk of the probability mass

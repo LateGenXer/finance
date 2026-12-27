@@ -106,7 +106,7 @@ with st.container(border=True):
         report = PdfReport(buffer)
         result.write(report)
 
-        timestamp = datetime.datetime.now(datetime.timezone.utc).isoformat(sep='-', timespec='seconds')
+        timestamp = datetime.datetime.now(datetime.UTC).isoformat(sep='-', timespec='seconds')
         st.download_button("Download PDF", buffer.getvalue(), file_name=f"cgtcalc-{timestamp}.pdf", mime="application/pdf", help="Download PDF report.", width='stretch')
 
 

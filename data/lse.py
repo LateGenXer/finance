@@ -21,9 +21,9 @@ from pprint import pp
 
 
 __all__ = [
-    'lookup_tidm',
     'get_instrument_data',
     'get_latest_gilt_prices',
+    'lookup_tidm',
 ]
 
 

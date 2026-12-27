@@ -270,7 +270,7 @@ def test_calculate(filename:str) -> None:
 
     abs_tol = Decimal('2.0') if rounding else Decimal('0.02')
 
-    for tax_year in expected_result.keys():
+    for tax_year in expected_result:
         tyr = result.tax_years[tax_year]
         expected_tyr = expected_result[tax_year]
         disposals = tyr.disposals

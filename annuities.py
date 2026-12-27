@@ -10,7 +10,7 @@ import datetime
 from data import mortality
 
 
-cur_year = datetime.datetime.now(datetime.timezone.utc).year
+cur_year = datetime.datetime.now(datetime.UTC).year
 
 
 def escalation_level(years):

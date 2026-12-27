@@ -17,8 +17,8 @@ import scipy.optimize  # type: ignore[import-untyped]
 
 
 __all__ = [
-    'xnpv',
     'xirr',
+    'xnpv',
 ]
 
 

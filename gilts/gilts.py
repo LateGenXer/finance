@@ -23,7 +23,7 @@ from typing import ClassVar
 from download import download
 from environ import pages_url
 
-import scipy.optimize as optimize  # type: ignore[import-untyped]
+from scipy import optimize  # type: ignore[import-untyped]
 
 import pandas as pd
 

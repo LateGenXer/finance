@@ -45,7 +45,6 @@ def _start_httpbun(host: str, port: int):
         yield f'http://{host}:{port}'
     finally:
         subprocess.check_call(['docker', 'stop', container_id.decode('ascii').strip()])
-    return
 
 
 @pytest.fixture(scope="session")

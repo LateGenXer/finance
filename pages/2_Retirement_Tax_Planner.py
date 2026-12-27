@@ -280,7 +280,7 @@ This is equivalent to the old Lifetime Allowance percentage.
 state = {key: value for key, value in st.session_state.items() if key in default_state}
 state['version'] = version
 data = json.dumps(state, sort_keys=True, indent=2).encode('utf-8')
-timestamp = datetime.datetime.now(datetime.timezone.utc).isoformat(sep='-', timespec='seconds')
+timestamp = datetime.datetime.now(datetime.UTC).isoformat(sep='-', timespec='seconds')
 st.download_button("Download", data, file_name=f"rtp-{timestamp}.json", mime="application/json", help="Download all parameters as a JSON file.", width='stretch')
 
 
@@ -385,7 +385,7 @@ s.relabel_index(list(column_headers.values()), axis='columns')
 
 hidden_columns = []
 if not st.session_state.joint:
-    hidden_columns += [name for name in column_headers.keys() if name.endswith('_2')]
+    hidden_columns += [name for name in column_headers if name.endswith('_2')]
 if hidden_columns:
     s.hide(axis='columns', subset=hidden_columns)
 

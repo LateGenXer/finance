@@ -79,7 +79,7 @@ class Calculator:
 
         if tax_year_end is None:
             # Advance to next year a month before
-            today = datetime.datetime.now(datetime.timezone.utc).date()
+            today = datetime.datetime.now(datetime.UTC).date()
             if today < datetime.date(today.year, 3, 6):
                 tax_year_end = datetime.date(today.year    , 4, 5)
             else:
@@ -191,10 +191,9 @@ class Calculator:
                 if gilt_state.holding > Decimal(0):
                     interest = round(gilt_state.holding * Decimal(ev.interest), 2)
                     description = f'Interest of nominal £{gilt_state.holding}'
-                    if isinstance(gilt, gilts.IndexLinkedGilt):
-                        if not gilt.is_fixed(ev.date):
-                            self.provisional = True
-                            description += footnote_mark
+                    if isinstance(gilt, gilts.IndexLinkedGilt) and not gilt.is_fixed(ev.date):
+                        self.provisional = True
+                        description += footnote_mark
                     accrued_incomes.append((ev.date, ev.date, gilt_state, description, interest))
             else:
                 assert ev.kind == Kind.REDEMPTION

@@ -26,7 +26,7 @@ _session = requests.Session()
 @functools.lru_cache
 def exchange_rates(year:int, month:int) -> dict[str, Decimal]:
     assert year >= 2021
-    assert 1 <= month and month <= 12
+    assert 1 <= month <= 12
     url = f'https://www.trade-tariff.service.gov.uk/uk/api/exchange_rates/files/monthly_xml_{year}-{month}.xml'
     headers = {'user-agent': 'Mozilla/5.0'}
     r = _session.get(url, headers=headers, stream=False)
@@ -50,7 +50,7 @@ def exchange_rates(year:int, month:int) -> dict[str, Decimal]:
 
 
 def current_exchange_rates(currencies:Iterable[str] | None = None) -> dict[str, Decimal]:
-    today = datetime.datetime.now(datetime.timezone.utc).date()
+    today = datetime.datetime.now(datetime.UTC).date()
     rates = exchange_rates(today.year, today.month)
     if currencies is None:
         return rates
