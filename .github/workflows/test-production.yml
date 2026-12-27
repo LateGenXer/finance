@@ -16,6 +16,8 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    # The tests wait up to 10 minutes for the site to be updated
+    timeout-minutes: 20
     steps:
     - uses: actions/checkout@v7
       with:

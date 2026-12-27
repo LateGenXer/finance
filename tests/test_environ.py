@@ -10,6 +10,10 @@ import re
 import environ
 
 
+def test_get_commit() -> None:
+    assert re.fullmatch(r'unknown|[0-9a-f]{40}', environ.get_commit())
+
+
 def test_get_version() -> None:
     version = environ.get_version()
     assert version == 'unknown' or re.fullmatch(r'[0-9a-f]+ \(\d{4}-\d{2}-\d{2}\)', version)

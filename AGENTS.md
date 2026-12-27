@@ -75,7 +75,8 @@ Shared:
   is slower and escapes the check for access to third-party services.
 - Don't regenerate expected results just to make a test pass.
 - `test_selenium.py` drives the app with Chrome.  `--show-browser` shows it, and
-  `--production` tests the live site.
+  `--production` waits for the live site to run the latest commit of `main`, then
+  tests it.  `--site` and `--branch` test another deployment.
 
 ## Conventions
 

@@ -54,7 +54,8 @@ Copyright (c) 2024 LateGenXer.
 
 def analytics_html() -> None:
     # An invisible test marker, used when testing with Selenium to ensure a page ran till the end
-    st.html('<span id="test-marker" style="display:none"></span>')
+    # and, on the live site, which commit it's running
+    st.html(f'<span id="test-marker" data-commit="{environ.get_commit()}" style="display:none"></span>')
 
     # Use https://statcounter.com/ to understand which of the calculators are being
     # used, and therefore worthy of further attention.

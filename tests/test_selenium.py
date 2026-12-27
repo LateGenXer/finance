@@ -12,22 +12,25 @@ import subprocess
 import time
 
 import pytest
+from deployment import get_latest_commit, wait_for_deployment  # type: ignore[import-not-found]
 from selenium import webdriver
-from selenium.common.exceptions import NoSuchElementException
+from selenium.common.exceptions import NoSuchElementException, WebDriverException
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 
+import environ
+
 data_dir = os.path.join(os.path.dirname(__file__), 'data')
 
 
 @pytest.fixture(scope="session")
-def server(production, worker_id):
+def server(production, site, worker_id):
     if production:
         # XXX Avoid the iframe
-        yield 'https://lategenxer.streamlit.app/~/+'
+        yield site + '/~/+'
         return
 
     host = '127.0.0.1'
@@ -124,6 +127,33 @@ def wait_for_page(driver, timeout=90):
         raise
     finally:
         driver.implicitly_wait(30)
+
+
+def get_deployed_commit(server, driver):
+    """Get the commit which the site runs, or None if it doesn't tell."""
+    try:
+        # The quickest page to load
+        driver.get(server + '/Disclaimer')
+        driver.implicitly_wait(60)
+        return driver.find_element(By.ID, 'test-marker').get_attribute('data-commit')
+    except WebDriverException:
+        # Sites can be unavailable while they are updated
+        return None
+    finally:
+        driver.implicitly_wait(30)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def latest_deployment(production, site_branch, server, driver):
+    if production:
+        wait_for_deployment(lambda: get_deployed_commit(server, driver), lambda: get_latest_commit(site_branch))
+
+
+def test_deployed_commit(production, server, driver):
+    commit = get_deployed_commit(server, driver)
+    assert commit is not None
+    if not production:
+        assert commit == environ.get_commit()
 
 
 #

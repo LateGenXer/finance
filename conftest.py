@@ -62,7 +62,9 @@ def pytest_runtest_setup(item):
 def pytest_addoption(parser):
     parser.addoption("--show-browser", action="store_true", default=False, help="Show browser")
     parser.addoption("--show-plots", action="store_true", default=False, help="Show plots")
-    parser.addoption("--production", action="store_true")
+    parser.addoption("--production", action="store_true", help="Test the live site, once it runs the latest commit")
+    parser.addoption("--site", default="https://lategenxer.streamlit.app", help="Site to test with --production")
+    parser.addoption("--branch", default="main", help="Branch which the site runs")
 
 
 @pytest.fixture(scope="session")
@@ -78,3 +80,13 @@ def show_plots(request):
 @pytest.fixture(scope="session")
 def production(request):
     return request.config.getoption("--production")
+
+
+@pytest.fixture(scope="session")
+def site(request):
+    return request.config.getoption("--site").rstrip('/')
+
+
+@pytest.fixture(scope="session")
+def site_branch(request):
+    return request.config.getoption("--branch")

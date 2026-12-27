@@ -16,6 +16,13 @@ pages_url: str = os.environ.get('GH_PAGES_URL', 'https://lategenxer.github.io/fi
 assert pages_url.endswith('/')
 
 
+def get_commit() -> str:
+    try:
+        return subprocess.check_output(['git', '-C', os.path.dirname(__file__), 'rev-parse', 'HEAD'], text=True).rstrip()
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        return 'unknown'
+
+
 def get_version() -> str:
     try:
         version = subprocess.check_output([
