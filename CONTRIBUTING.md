@@ -22,6 +22,9 @@ Dependencies are declared in `pyproject.toml`, and `uv.lock` has the exact versi
 that CI and the live site use.  Use `uv add` to add one, or `uv lock --upgrade-package`
 to update one, and commit both files.
 
+Once a month, the `update-lock` workflow upgrades `uv.lock` and, if the tests pass,
+pushes it to the `update-lock` branch, to be reviewed and merged by hand.
+
 ### GitHub Codespaces
 
 Follow these steps to open this sample in a Codespace:

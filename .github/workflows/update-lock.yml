@@ -1,0 +1,100 @@
+name: update-lock
+
+# Upgrade uv.lock monthly, including indirect dependencies, which Dependabot
+# doesn't update.  If the tests pass, push it to the update-lock branch, to be
+# reviewed and merged by hand.
+
+on:
+
+  schedule:
+    - cron: '0 7 8 * *'
+
+  # When the workflow changes, to test it.  Nothing is actually pushed.
+  push:
+    paths:
+      - .github/workflows/update-lock.yml
+      - .github/scripts/update-lock.py
+
+  # Manually
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_COLOR: 3
+
+jobs:
+
+  # This runs the new packages, so it can't write to the repository
+  test:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.lock.outputs.changed }}
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@v7
+    - uses: astral-sh/setup-uv@v7
+    - id: lock
+      run: |
+        python3 .github/scripts/update-lock.py 2>&1 | tee update-lock.txt
+        if git diff --quiet -- uv.lock
+        then
+          echo 'changed=false' >> "$GITHUB_OUTPUT"
+        else
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+        fi
+        grep -E '^(Added|Removed|Updated) ' update-lock.txt > upgrades.txt || echo 'Nothing to update.' > upgrades.txt
+        cat upgrades.txt >> "$GITHUB_STEP_SUMMARY"
+      shell: bash
+      env:
+        NO_COLOR: 1
+    # Upload before running any of the new packages
+    - uses: actions/upload-artifact@v7
+      if: steps.lock.outputs.changed == 'true'
+      with:
+        name: lock
+        path: |
+          uv.lock
+          upgrades.txt
+    - run: sudo apt-get update -qq
+      if: steps.lock.outputs.changed == 'true'
+    - run: xargs -a packages.txt sudo apt-get install -qq -y --no-install-recommends coinor-cbc tidy
+      if: steps.lock.outputs.changed == 'true'
+    - run: uv sync --locked
+      if: steps.lock.outputs.changed == 'true'
+    - run: uv run pre-commit run --show-diff-on-failure --color always --all-files --hook-stage pre-commit
+      if: steps.lock.outputs.changed == 'true'
+    - run: uv run pytest -n auto -m 'not live'
+      if: steps.lock.outputs.changed == 'true'
+
+  push:
+    needs: test
+    if: needs.test.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/download-artifact@v8
+      with:
+        name: lock
+        path: ${{ runner.temp }}/lock
+    - run: |
+        cp "$RUNNER_TEMP/lock/uv.lock" uv.lock
+        git switch -c update-lock
+        git commit -m 'Update uv.lock.' -m "$(cat "$RUNNER_TEMP/lock/upgrades.txt")" -- uv.lock
+        git show --stat
+        git push --force ${DRY_RUN:+--dry-run} origin update-lock
+      env:
+        DRY_RUN: ${{ github.event_name == 'push' && '1' || '' }}
+        GIT_AUTHOR_NAME: LateGenXer
+        GIT_AUTHOR_EMAIL: 127238994+LateGenXer@users.noreply.github.com
+        GIT_COMMITTER_NAME: LateGenXer
+        GIT_COMMITTER_EMAIL: 127238994+LateGenXer@users.noreply.github.com
