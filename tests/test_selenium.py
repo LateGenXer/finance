@@ -44,17 +44,18 @@ def server(production, worker_id):
 
     try:
 
-        # https://stackoverflow.com/a/19196218
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        tries = 300
-        result = sock.connect_ex((host, port))
-        while result != 0 and tries > 0:
-            tries -= 1
-            time.sleep(0.010)
-            result = sock.connect_ex((host, port))
-        sock.close()
-        if result != 0:
-            raise TimeoutError
+        # Normally takes under a second, but much longer when the machine is busy
+        deadline = time.monotonic() + 30
+        while True:
+            try:
+                socket.create_connection((host, port), timeout=1).close()
+                break
+            except OSError:
+                if app.poll() is not None:
+                    raise RuntimeError(f'streamlit exited with status {app.returncode}') from None
+                if time.monotonic() >= deadline:
+                    raise TimeoutError from None
+                time.sleep(0.010)
 
         yield f'http://{host}:{port}'
 
