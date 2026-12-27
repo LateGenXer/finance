@@ -15,10 +15,12 @@
 
 import math
 import sys
+from collections.abc import Iterable
 from decimal import Decimal
+from typing import TextIO
 
 
-def translate(istream, ostream):
+def translate(istream:Iterable[str], ostream:TextIO) -> None:
     for line in istream:
         line = line.rstrip('\n')
         if line.startswith('#'):
@@ -62,7 +64,7 @@ def translate(istream, ostream):
         ostream.write('\t'.join(row) + '\n')
 
 
-def main():
+def main() -> None:
     for arg in sys.argv[1:]:
         with open(arg, 'rt') as stream:
             translate(stream, sys.stdout)

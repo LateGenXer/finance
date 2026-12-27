@@ -31,7 +31,7 @@ class Report(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def write_table(self, rows:list[list], header:Sequence[Any]|None=None, footer:Sequence[Any]|None=None, just:Sequence[Any]|None=None, indent:str='') -> None:  # pragma: no cover
+    def write_table(self, rows:Sequence[Sequence[Any]], header:Sequence[Any]|None=None, footer:Sequence[Any]|None=None, just:Sequence[Any]|None=None, indent:str='') -> None:  # pragma: no cover
         raise NotImplementedError
 
     @staticmethod
@@ -72,7 +72,7 @@ class TextReport(Report):
         self.stream.write(paragraph + '\n\n')
         self.heading_sep = '\n'
 
-    def write_table(self, rows:list[list], header:Sequence[Any]|None=None, footer:Sequence[Any]|None=None, just:Sequence[Any]|None=None, indent:str='') -> None:  # pragma: no cover
+    def write_table(self, rows:Sequence[Sequence[Any]], header:Sequence[Any]|None=None, footer:Sequence[Any]|None=None, just:Sequence[Any]|None=None, indent:str='') -> None:  # pragma: no cover
         stream = self.stream
 
         columns = [list(col) for col in zip(*rows)]
@@ -243,11 +243,9 @@ th, td {
 
     @staticmethod
     def format_and_escape(field:Any) -> str:
-        field = Report.format(field)
-        field = html.escape(field)
-        return field
+        return html.escape(Report.format(field))
 
-    def write_table(self, rows:list[list], header:Sequence[Any]|None=None, footer:Sequence[Any]|None=None, just:Sequence[Any]|None=None, indent:str='') -> None:  # pragma: no cover
+    def write_table(self, rows:Sequence[Sequence[Any]], header:Sequence[Any]|None=None, footer:Sequence[Any]|None=None, just:Sequence[Any]|None=None, indent:str='') -> None:  # pragma: no cover
         fmt = self.format_and_escape
 
         if just is None:
@@ -331,7 +329,7 @@ class PdfReport(Report):
         self._ln()
         self.heading_sep = True
 
-    def write_table(self, rows:list[list], header:Sequence[Any]|None=None, footer:Sequence[Any]|None=None, just:Sequence[Any]|None=None, indent:str='') -> None:  # pragma: no cover
+    def write_table(self, rows:Sequence[Sequence[Any]], header:Sequence[Any]|None=None, footer:Sequence[Any]|None=None, just:Sequence[Any]|None=None, indent:str='') -> None:  # pragma: no cover
 
         columns = [list(col) for col in zip(*rows)]
         if header is not None:

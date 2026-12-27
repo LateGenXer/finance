@@ -150,7 +150,7 @@ class RPI:
             return self.series[month_idx]
         except IndexError:
             months = month_idx + 1 - len(self.series)
-            return self.series[-1] * (1 + inflation_rate) ** (months / 12)
+            return self.series[-1] * float((1 + inflation_rate) ** (months / 12))
 
     def extrapolate(self, date:datetime.date, inflation_rate:float) -> float:
         month_idx = self.lookup_index(date)

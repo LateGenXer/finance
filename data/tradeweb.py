@@ -9,9 +9,10 @@
 import csv
 import datetime
 import sys
+from collections.abc import Iterator
 
 
-def parse(filename):
+def parse(filename:str) -> Iterator[dict[str, str]]:
     with open(filename, 'rt', encoding='utf-8-sig') as stream:
         for entry in csv.DictReader(stream):
             if entry['Type'] in ('Conventional', 'Index-linked'):
@@ -28,7 +29,7 @@ def parse(filename):
 #
 # https://reports.tradeweb.com/closing-prices/gilts/ > Type: Gilts Only > Export
 #
-def main():
+def main() -> None:
 
     from data.tidm import load as load_tidms
 

@@ -22,6 +22,7 @@ import os
 import sys
 import typing
 import warnings
+from collections.abc import Sequence
 from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_EVEN, Decimal
 from enum import Enum, IntEnum
 
@@ -64,7 +65,7 @@ class Disposal:
     cost: Decimal
     shares: Decimal
     unidentified: Decimal
-    identifications: list[tuple] = dataclasses.field(default_factory=list)
+    identifications: list[tuple[Decimal, Identification, datetime.date, Decimal, Decimal]] = dataclasses.field(default_factory=list)
 
 
 def identify(disposal:Disposal, acquisition:Acquisition, kind:Identification, acquisition_date:datetime.date, numerator:Decimal=Decimal(1), denominator:Decimal=Decimal(1)) -> None:
@@ -102,7 +103,7 @@ class DisposalResult:
     shares: Decimal
     proceeds: Decimal
     costs: Decimal
-    table: list
+    table: list[tuple[str, Decimal, str]]
 
 
 # https://www.gov.uk/guidance/capital-gains-tax-rates-and-allowances
@@ -166,7 +167,7 @@ version = get_version()
 
 @dataclasses.dataclass
 class Result:
-    section104_tables: dict[str, list] = dataclasses.field(default_factory=dict)
+    section104_tables: dict[str, list[PoolUpdate]] = dataclasses.field(default_factory=dict)
     tax_years: dict[TaxYear, TaxYearResult] = dataclasses.field(default_factory=dict)
 
     def add_disposal(self, disposal:DisposalResult) -> None:
@@ -321,7 +322,7 @@ class Result:
             just.append(j)
         return just
 
-    def write_table(self, report:Report, data:list, indent:str='') -> None:
+    def write_table(self, report:Report, data:Sequence[typing.Any], indent:str='') -> None:
         assert data
         obj0 = data[0]
         header = self.dataclass_to_header(obj0)

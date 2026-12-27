@@ -96,8 +96,14 @@ check_untyped_defs = true
 # flags of `mypy --strict`, as `strict` here would affect all modules.
 [[tool.mypy.overrides]]
 module = [
+    "cgtcalc",
+    "cgtcalculator2cgtcalc",
+    "data.*",
     "download",
     "environ",
+    "eri",
+    "nsandi_premium_bonds",
+    "report",
     "tax.*",
     "ukcalendar",
     "xirr",

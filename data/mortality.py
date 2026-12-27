@@ -35,7 +35,7 @@ class Table(typing.NamedTuple):
         assert age >= self.min_age
         if age > self.max_age:
             return 1.0
-        return self.array[age - self.min_age, year - self.min_year]
+        return float(self.array[age - self.min_age, year - self.min_year])
 
     # https://www.ons.gov.uk/peoplepopulationandcommunity/healthandsocialcare/healthandlifeexpectancies/articles/lifeexpectancycalculator/2019-06-07
     def life_expectancy(self, year:int, age:int) -> float:
@@ -50,7 +50,7 @@ class Table(typing.NamedTuple):
         return le
 
 
-def row_values(row:tuple[openpyxl.cell.cell.Cell|openpyxl.cell.cell.MergedCell,...]) -> list:
+def row_values(row:tuple[openpyxl.cell.cell.Cell|openpyxl.cell.cell.MergedCell,...]) -> list[typing.Any]:
     return [field.value for field in row]
 
 
@@ -100,7 +100,7 @@ def get_ons_table(basis:str, gender:str) -> Table:
         assert header_values[0] == 'age'
         assert header_values[1:] == [str(year) for year in range(min_year, max_year + 1)]
 
-        data: list[list] = []
+        data: list[list[typing.Any]] = []
         for row in sh.iter_rows(min_row=6, max_row=6 + num_age - 1):
             assert len(row) == len(header_cells)
             values = row_values(row)

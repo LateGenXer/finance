@@ -16,6 +16,7 @@ import os.path
 import string
 import sys
 from pprint import pp
+from typing import Any
 
 import requests
 
@@ -103,7 +104,7 @@ _api = 'https://apidata.londonstockexchange.com'
 _session = requests.Session()
 
 
-def _get(path:str, params:dict) -> dict:
+def _get(path:str, params:dict[str, str]) -> dict[str, Any]:
     r = _session.get(_api + path, params=params, headers=_headers, stream=False)
     try:
         obj = r.json()
@@ -111,17 +112,18 @@ def _get(path:str, params:dict) -> dict:
         obj = {}
     if not r.ok:
         raise ValueError(obj.get('message', str(r.status_code)))
-    return obj['data']
+    data: dict[str, Any] = obj['data']
+    return data
 
 
 # https://www.londonstockexchange.com/live-markets/market-data-dashboard/price-explorer
-def _search(quick_filter_text:str, filter_model:dict|None=None) -> tuple[datetime.datetime, list[dict]]:
+def _search(quick_filter_text:str, filter_model:dict[str, Any]|None=None) -> tuple[datetime.datetime, list[dict[str, Any]]]:
     url = _api + '/search/v1/query'
     # Use small pages under pytest to exercise paging, as there are only ~100
     # gilts; otherwise large pages to minimize requests.
     page_size = 25 if 'PYTEST_CURRENT_TEST' in os.environ else 150
     start_row = 0
-    content: list[dict] = []
+    content: list[dict[str, Any]] = []
     while True:
         payload = {
             'type': 'instrument',
@@ -166,7 +168,8 @@ def lookup_tidm(isin:str) -> str:
     ]
     if len(instruments) != 1:
         logger.warning(f'Found {len(instruments)} TIDMs for ISIN {isin}')
-    return instruments[0]['tidm']
+    tidm: str = instruments[0]['tidm']
+    return tidm
 
 
 def _parse_price(value:str|None) -> float|None:
@@ -181,7 +184,7 @@ def _parse_date(value:str|None) -> datetime.date|None:
     return datetime.datetime.strptime(value, '%d %B %Y').date()
 
 
-def get_instrument_data(tidm:str) -> dict:
+def get_instrument_data(tidm:str) -> dict[str, Any]:
     logger.info(f'Getting {tidm} instrument data')
 
     instrument = _get('/nrdp/v1', {'tidm': tidm})
@@ -219,7 +222,7 @@ def get_instrument_data(tidm:str) -> dict:
     }
 
 
-def get_latest_gilt_prices(skip_unpriced:bool=True) -> tuple[datetime.datetime, list]:
+def get_latest_gilt_prices(skip_unpriced:bool=True) -> tuple[datetime.datetime, list[dict[str, Any]]]:
     '''Get the latest gilt prices.
 
     Gilts without price (e.g., newly issued gilts before their first close) are
@@ -234,7 +237,7 @@ def get_latest_gilt_prices(skip_unpriced:bool=True) -> tuple[datetime.datetime, 
     # TRIH (HM Treasury's issuer code) which excludes STRIPS (UKTS).
     filter_model = {'searchTag': {'filterType': 'set', 'values': ['Gilts']}}
     dt, instruments = _search('TRIH', filter_model)
-    content: list[dict] = []
+    content: list[dict[str, Any]] = []
     for instrument in instruments:
         if instrument['issuerCode'] != 'TRIH' or 'Gilts' not in (instrument['searchTag'] or []):
             continue

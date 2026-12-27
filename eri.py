@@ -143,7 +143,7 @@ def write_report(entries: list[ERI], stream: TextIO, dividends: bool = False) ->
         total_eri = sum((entry.eri_gbp for entry in year_entries), Decimal(0))
         header = ['Security', 'Report End', 'Distribution', 'Shares', 'ERI/share', 'CCY', 'Rate', 'ERI (GBP)']
         footer = ['Total', '', '', '', '', '', '', total_eri]
-        rows:list[list] = [list(dataclasses.astuple(entry)) for entry in year_entries]
+        rows = [list(dataclasses.astuple(entry)) for entry in year_entries]
         report.write_table(rows, header=header, footer=footer, just='lccrrrrr', indent='  ')
 
     report.end()

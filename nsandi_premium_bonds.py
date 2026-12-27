@@ -188,7 +188,7 @@ class Calculator:
 
     # Obtain the median through Monte Carlo simulation using multiple threads.
     # Essentially used to verify the correctness of the median() function above.
-    def median_mc(self, n:int, N:int) -> int:
+    def median_mc(self, n:int, N:int) -> float:
         assert n > 0
         assert n <= 50000
         assert n % 25 == 0
@@ -204,8 +204,7 @@ class Calculator:
 
         samples = pool.map(self.sample, [p]*nchunks )
 
-        median = np.median(samples)
-        return median
+        return float(np.median(samples))
 
 
 def main() -> None:
@@ -218,8 +217,8 @@ def main() -> None:
         print(f'{n}:')
         m = c.median(n)
         print(f'  Median (accurate):  {m:4.0f} {m/n:.2%}')
-        m = c.median_mc(n, 512*1024)
-        print(f'  Median (MC):        {m:4.0f} {m/n:.2%}')
+        m_mc = c.median_mc(n, 512*1024)
+        print(f'  Median (MC):        {m_mc:4.0f} {m_mc/n:.2%}')
 
 
 if __name__ == '__main__':

@@ -14,6 +14,7 @@ import os.path
 import re
 import sys
 import xml.etree.ElementTree
+from collections.abc import Iterator
 from pprint import pp
 from typing import ClassVar
 from zoneinfo import ZoneInfo
@@ -22,6 +23,7 @@ import pandas as pd
 from scipy import optimize  # type: ignore[import-untyped]
 
 from data import lse
+from data.rpi import RPI
 from data.tidm import load as load_tidms
 from download import download
 from environ import pages_url
@@ -379,7 +381,7 @@ class IndexLinkedGilt(Gilt):
 class Issued:
     # https://www.dmo.gov.uk/data/
 
-    def __init__(self, filename=None, rpi_series=None, csv_filename=None):
+    def __init__(self, filename:str|None=None, rpi_series:RPI|None=None, csv_filename:str|None=None) -> None:
         if csv_filename is not None:
             assert filename is None
             entries = self._parse_csv(csv_filename)
@@ -412,6 +414,7 @@ class Issued:
                 kwargs['rpi_series'] = rpi_series
                 gilt = IndexLinkedGilt(**kwargs)
 
+            self.close_date: datetime.date|None
             try:
                 self.close_date = self._parse_date(entry['CLOSE_OF_BUSINESS_DATE'])
             except KeyError:
@@ -424,6 +427,7 @@ class Issued:
                 except KeyError:
                     pass
                 else:
+                    assert self.close_date is not None
                     # DMO seems to determine current/next xd-date from the next calendar day after close
                     settlement_date = self.close_date + datetime.timedelta(days=1)
                     _, next_coupon_date = gilt.prev_next_coupon_date(settlement_date)
@@ -436,7 +440,7 @@ class Issued:
         self.isin = {gilt.isin: gilt for gilt in self._all}
 
     @staticmethod
-    def _download():
+    def _download() -> list[dict[str, str]]:
         # Cache of https://www.dmo.gov.uk/data/XmlDataReport?reportCode=D1A
         # updated daily by .github/workflows/gh-pages.yml to avoid Captchas on
         # more frequent downloads.
@@ -445,7 +449,7 @@ class Issued:
         return list(Issued._parse_xml(filename))
 
     @staticmethod
-    def _parse_xml(filename):
+    def _parse_xml(filename:str) -> Iterator[dict[str, str]]:
         with open(filename, 'rt') as stream:
             tree = xml.etree.ElementTree.parse(stream)
         root = tree.getroot()
@@ -466,7 +470,7 @@ class Issued:
         return entries
 
     @staticmethod
-    def _parse_date(string):
+    def _parse_date(string:str) -> datetime.date:
         return datetime.datetime.fromisoformat(string).date()
 
     _coupon_re = re.compile(r'^(?:(?P<units>[0-9]+) ?)?(?P<fraction>|[½¼¾⅛⅜⅝⅞]|\b1/2|\b[13]/4|\b[1357]/8)%? ')
