@@ -10,6 +10,7 @@ import io
 import json
 import os.path
 import sys
+import types
 import typing
 import warnings
 from decimal import Decimal
@@ -17,6 +18,7 @@ from glob import glob
 
 import pytest
 
+import accrued_income
 from accrued_income import Calculator, footnote_mark, main, showwarning
 from environ import ci
 from report import TextReport
@@ -151,6 +153,26 @@ def test_default_tax_year_end() -> None:
     assert calculator.tax_year_end.month == 4
     assert calculator.tax_year_end.day == 5
     assert 0 < (calculator.tax_year_end - today).days <= 366 + 31
+
+
+# The default moves on to the next tax year a month before the current one ends
+@pytest.mark.parametrize('today,expected', [
+    (datetime.date(2026,  1,  1), datetime.date(2026, 4, 5)),
+    (datetime.date(2026,  3,  5), datetime.date(2026, 4, 5)),
+    (datetime.date(2026,  3,  6), datetime.date(2027, 4, 5)),
+    (datetime.date(2026, 12, 31), datetime.date(2027, 4, 5)),
+])
+def test_default_tax_year_end_cutover(monkeypatch, today:datetime.date, expected:datetime.date) -> None:
+    class FakeDatetime(datetime.datetime):
+        @classmethod
+        def now(cls, tz:datetime.tzinfo|None=None) -> typing.Self:
+            return cls(today.year, today.month, today.day, 12, tzinfo=tz)
+
+    # Only fake the clock of the module under test
+    fake = types.SimpleNamespace(date=datetime.date, datetime=FakeDatetime, UTC=datetime.UTC)
+    monkeypatch.setattr(accrued_income, 'datetime', fake)
+
+    assert Calculator().tax_year_end == expected
 
 
 def test_showwarning(capsys) -> None:

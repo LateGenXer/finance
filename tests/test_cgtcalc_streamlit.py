@@ -97,6 +97,19 @@ def test_calculation(at):
     check_text_report(at, filename, False, TaxYear(2021, 2022))
 
 
+def test_warning(at):
+    assert not at.warning
+
+    filename = os.path.join(data_dir, 'cgtcalc', 'warning-capreturn-holding.tsv')
+    with open(filename, 'rt') as stream:
+        at.text_area(key='transactions').set_value(stream.read())
+    at.run()
+    assert not at.exception
+    assert [warning.value for warning in at.warning] == [
+        'CAPRETURN 01/09/2023 FOO: expected Group 2 holding of 10 FOO but 9 was specified',
+    ]
+
+
 def test_pdf(at):
     format_ = at.selectbox(key='format')
     format_.select('PDF')

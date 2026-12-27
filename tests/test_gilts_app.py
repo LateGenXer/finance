@@ -51,6 +51,22 @@ def test_start_date(at):
     assert not at.exception
 
 
+def test_interest_rate_warning(at):
+    def warned():
+        return any('overestimate cash interest rate' in warning.value for warning in at.warning)
+
+    # In percent
+    at.slider(key="interest_rate").set_value(0.50)
+    at.run()
+    assert not at.exception
+    assert not warned()
+
+    at.slider(key="interest_rate").set_value(0.75)
+    at.run()
+    assert not at.exception
+    assert warned()
+
+
 def test_index_linked(at):
     # Toggle Joint checkbox
     index_linked = at.toggle(key="index_linked")
