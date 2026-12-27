@@ -7,7 +7,7 @@ the received interest by interested accrued when buying/selling gilts, and
 report it in one's Self Assessment (more specifically in
 _Other UK income_ >
 _Interest from gilt edged and other UK securities, deeply discounted securities and accrued income profits_ >
-_Gross amount before tax_ ) as explained in the [references below](#References).
+_Gross amount before tax_ ) as explained in the [references below](#references).
 
 The accrued income calculations are arithmetically simple (mere additions and
 subtractions), but the rules as to when to add/subtract are subtle, making the
