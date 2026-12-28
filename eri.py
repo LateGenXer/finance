@@ -27,7 +27,7 @@ from collections.abc import Callable, Iterable
 from decimal import Decimal
 from typing import TextIO
 
-from cgtcalc import Calculator, PoolUpdate
+from cgtcalc import Calculator, InputError, PoolUpdate
 from data.hmrc import exchange_rates
 from report import TextReport
 from tax.uk import TaxYear
@@ -70,8 +70,7 @@ def calculate(trades_streams: Iterable[TextIO], eri_stream: TextIO, rate_lookup:
     '''Return ERI entries for the securities held on each reporting period end date.'''
 
     calculator = Calculator(rounding=False)
-    for trades_stream in trades_streams:
-        calculator.parse(trades_stream)
+    calculator.parse_files(trades_streams)
     result = calculator.calculate()
 
     # Map bare TIDM/ISIN (without exchange prefix) to the CGT calculator security
@@ -173,7 +172,10 @@ def main() -> None:
     with contextlib.ExitStack() as stack:
         trades_streams = [stack.enter_context(open(trades_file, 'rt')) for trades_file in args.trades]
         eri_stream = stack.enter_context(open(args.eri_csv, newline=''))
-        entries = calculate(trades_streams, eri_stream)
+        try:
+            entries = calculate(trades_streams, eri_stream)
+        except InputError as e:
+            sys.exit(str(e))
 
     write_report(entries, sys.stdout, dividends=args.dividends)
 

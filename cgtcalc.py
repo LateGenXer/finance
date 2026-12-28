@@ -14,6 +14,7 @@
 
 
 import argparse
+import contextlib
 import dataclasses
 import datetime
 import math
@@ -22,8 +23,14 @@ import os
 import sys
 import typing
 import warnings
-from collections.abc import Sequence
-from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_EVEN, Decimal
+from collections.abc import Iterable, Sequence
+from decimal import (
+    ROUND_CEILING,
+    ROUND_FLOOR,
+    ROUND_HALF_EVEN,
+    Decimal,
+    InvalidOperation,
+)
 from enum import Enum, IntEnum
 
 from environ import get_version
@@ -39,11 +46,37 @@ assert Kind.CAPRETURN < Kind.BUY
 assert Kind.BUY < Kind.SELL
 
 
+class InputError(ValueError):
+    """Mistakes in the input trades, with a message for each."""
+
+    def __init__(self, messages:list[str]):
+        super().__init__('\n'.join(messages))
+        self.messages = messages
+
+
+# Location and text of the input lines
+Sources = list[tuple[str, str]]
+
+
+def format_location(sources:Sources) -> str:
+    return ', '.join(location for location, _ in sources)
+
+
+def format_error(sources:Sources, message:str) -> str:
+    return '\n'.join([f'{format_location(sources)}: {message}'] + [f'    {text}' for _, text in sources])
+
+
 @dataclasses.dataclass
 class Trade:
     date: datetime.date
     kind: Kind
     params: list[typing.Any]
+
+    # More than one when same-day trades are merged
+    sources: Sources
+
+    def error(self, security:str, message:str) -> InputError:
+        return InputError([format_error(self.sources, f'{self.kind.name} {self.date:%d/%m/%Y} {security}: {message}')])
 
 
 # https://www.gov.uk/hmrc-internal-manuals/capital-gains-manual/cg51560
@@ -353,80 +386,129 @@ def update_pool(pool_updates:list[PoolUpdate], pool:Acquisition, trade:Trade, de
     ))
 
 
+# Parameters of each kind of transaction; the ones in brackets are optional
+trade_params = {
+    'BUY': ['shares', 'price', 'expenses', '[tax]'],
+    'SELL': ['shares', 'price', 'expenses', '[tax]'],
+    'DIVIDEND': ['holding', 'total-income'],
+    'CAPRETURN': ['group2-holding', 'total-equalisation'],
+    'R': ['restructuring-factor'],
+    'SPLIT': ['factor'],
+    'UNSPLIT': ['factor'],
+}
+
+trade_aliases = {'B': 'BUY', 'S': 'SELL'}
+
+
+def parse_number(name:str, field:str) -> Decimal:
+    try:
+        value = Decimal(field)
+    except InvalidOperation:
+        value = Decimal('NaN')
+    if not value.is_finite():
+        raise ValueError(f'invalid {name} {field!r}, expected a number without thousands separators or currency symbols')
+    if name in ('shares', 'factor', 'restructuring-factor') and value <= 0:
+        raise ValueError(f'invalid {name} {field!r}, must be greater than zero')
+    if name in ('price', 'holding', 'group2-holding') and value < 0:
+        raise ValueError(f'invalid {name} {field!r}, must not be negative')
+    return value
+
+
+def parse_trade(line:str, sources:Sources) -> tuple[str, Trade]:
+    """Parse a line into a security and trade, raising ValueError if malformed."""
+
+    row = line.split()
+
+    # Case-insensitive
+    trade = row[0].upper()
+    trade = trade_aliases.get(trade, trade)
+    try:
+        names = trade_params[trade]
+    except KeyError:
+        raise ValueError(f'unknown transaction kind {row[0]!r}, expected one of B, S, {", ".join(trade_params)}') from None
+
+    fields = row[3:]
+    required = sum(not name.startswith('[') for name in names)
+    if not required <= len(fields) <= len(names):
+        raise ValueError(f'wrong number of fields ({len(row)}), expected: {trade} date security {" ".join(names)}')
+
+    _, date_str, security = row[:3]
+    try:
+        date = datetime.datetime.strptime(date_str, "%d/%m/%Y").date()
+    except ValueError:
+        raise ValueError(f'invalid date {date_str!r}, expected DD/MM/YYYY') from None
+
+    params = [parse_number(name.strip('[]'), field) for name, field in zip(names, fields, strict=False)]
+
+    if trade == 'BUY':
+        kind = Kind.BUY
+        if len(params) == 4:
+            tax = params.pop()
+            params[2] += tax
+    elif trade == 'SELL':
+        kind = Kind.SELL
+        # Section 104 rules
+        if date < datetime.date(2008, 4, 6):
+            raise ValueError('disposals before 6 April 2008 unsupported; replace earlier trades with BUY for Section 104 holding')
+        if len(params) == 4:
+            tax = params.pop()
+            if tax:
+                raise ValueError('tax is not supported on SELL; add it to the expenses instead')
+    elif trade == 'CAPRETURN':
+        kind = Kind.CAPRETURN
+    elif trade == 'DIVIDEND':
+        kind = Kind.DIVIDEND
+    else:
+        kind = Kind.RESTRUCTURING
+        factor, = params
+        if trade == 'UNSPLIT':
+            params = [Decimal(1), factor]
+        elif trade == 'SPLIT' or factor >= Decimal(1):
+            params = [factor, Decimal(1)]
+        else:
+            params = [Decimal(1), dround(Decimal(1) / factor, 6)]
+
+    return security, Trade(date, kind, params, sources)
+
+
 class Calculator:
 
     def __init__(self, rounding:bool=True):
         self.places:int = 0 if rounding else 2
         self.securities: dict[str, list[Trade]] = {}
 
-    def parse(self, stream:typing.TextIO) -> None:
-        line_no = 0
-        for line in stream:
-            line_no += 1
-            line = line.rstrip()
-            if line.startswith('#'):
-                continue
-            row = line.split()
-            if not row:
+    def parse(self, stream:typing.TextIO, filename:str='') -> None:
+        """Parse trades, raising an InputError with all malformed lines, if any."""
+        prefix = f'{filename}: ' if filename else ''
+        errors: list[str] = []
+        for line_no, line in enumerate(stream, start=1):
+            line = line.strip()
+            if not line or line.startswith('#'):
                 continue
 
+            sources = [(f'{prefix}line {line_no}', line)]
             try:
-                trade, date_str, security = row[:3]
-                params = [Decimal(field) for field in row[3:]]
-
-                date = datetime.datetime.strptime(date_str, "%d/%m/%Y").date()
-
-                # Case-insensitive
-                trade = trade.upper()
-
-                if trade in ('B', 'BUY'):
-                    kind = Kind.BUY
-                    if len(params) == 4:
-                        tax = params.pop(3)
-                        params[2] += tax
-                    else:
-                        assert len(params) == 3
-                elif trade in ('S', 'SELL'):
-                    kind = Kind.SELL
-                    # Section 104 rules
-                    if date < datetime.date(2008, 4, 6):
-                        raise NotImplementedError(f'line {line_no}: {trade} {date:%d/%m/%Y} {security}: disposals before 4 April 2008 unsupported; replace earlier trades with BUY for Section 104 holding.\n')
-                    if len(params) == 4:
-                        tax = params.pop(3)
-                        assert not tax
-                    else:
-                        assert len(params) == 3
-                elif trade == 'CAPRETURN':
-                    kind = Kind.CAPRETURN
-                elif trade == 'DIVIDEND':
-                    kind = Kind.DIVIDEND
-                elif trade == 'R':
-                    kind = Kind.RESTRUCTURING
-                    factor = params[0]
-                    if factor >= Decimal(1):
-                        params = [factor, Decimal(1)]
-                    else:
-                        factor = dround(Decimal(1) / factor, 6)
-                        params = [Decimal(1), factor]
-                elif trade == 'SPLIT':
-                    kind = Kind.RESTRUCTURING
-                    factor = params[0]
-                    params = [factor, Decimal(1)]
-                elif trade == 'UNSPLIT':
-                    kind = Kind.RESTRUCTURING
-                    factor = params[0]
-                    params = [Decimal(1), factor]
-                else:
-                    raise NotImplementedError(trade)
-
-                tr = Trade(date, kind, params)
-
-            except BaseException:
-                sys.stderr.write(f"Exception processing line {line_no}: {line}\n")
-                raise
+                security, tr = parse_trade(line, sources)
+            except ValueError as e:
+                errors.append(format_error(sources, str(e)))
+                continue
 
             trades = self.securities.setdefault(security, [])
             trades.append(tr)
+
+        if errors:
+            raise InputError(errors)
+
+    def parse_files(self, streams:Iterable[typing.TextIO]) -> None:
+        """Parse several files, raising an InputError with the malformed lines of all, if any."""
+        errors: list[str] = []
+        for stream in streams:
+            try:
+                self.parse(stream, getattr(stream, 'name', ''))
+            except InputError as e:
+                errors.extend(e.messages)
+        if errors:
+            raise InputError(errors)
 
     def calculate(self) -> Result:
         result = Result()
@@ -448,7 +530,7 @@ class Calculator:
                     price = (shares0*price0 + shares1*price1) / shares
                     charges = charges0 + charges1
                     params0 = [shares, price, charges]
-                    trades[i] = Trade(tr0.date, tr0.kind, params0)
+                    trades[i] = Trade(tr0.date, tr0.kind, params0, tr0.sources + tr1.sources)
                     trades.pop(i + 1)
                 else:
                     i += 1
@@ -570,7 +652,9 @@ class Calculator:
                                 table.append((description, -cost, f'(-{acquisition.cost} × {identified} / {acquisition.shares})'))
                         if disposal.unidentified:
                             assert pool.cost >= Decimal(0)
-                            assert pool.shares >= disposal.unidentified
+                            if pool.shares < disposal.unidentified:
+                                available = disposal.shares - disposal.unidentified + pool.shares
+                                raise tr.error(security, f'{disposal.shares} shares sold but only {available} are available; check for missing or misdated BUY, SPLIT or UNSPLIT lines')
                             identified = disposal.unidentified
                             if identified == pool.shares:
                                 description = f'Cost of {pool.shares} shares in S.104 holding for £{pool.cost}'
@@ -615,16 +699,17 @@ class Calculator:
 
                     elif tr.kind == Kind.DIVIDEND:
 
+                        if not pool.shares:
+                            raise tr.error(security, 'no shares held on ex-dividend date')
+
                         reference_holding, income = tr.params
                         holding = group1_holding + group2_holding
                         if not (is_close_decimal(reference_holding, holding) or is_close_decimal(reference_holding, pool.shares)):
-                            warnings.warn(f'DIVIDEND {tr.date:%d/%m/%Y} {security}: expected holding of {holding} {security} but {reference_holding} were specified')
+                            warnings.warn(f'{format_location(tr.sources)}: DIVIDEND {tr.date:%d/%m/%Y} {security}: expected holding of {holding} {security} but {reference_holding} were specified')
                         assert pool.shares >= holding
 
                         # https://www.gov.uk/hmrc-internal-manuals/capital-gains-manual/cg57707
                         # Add notional distribution to the Section 104 pool cost
-                        if not pool.shares:
-                            raise ValueError(f'DIVIDEND {tr.date:%d/%m/%Y} {security}: no shares held on-ex-dividend date')
                         income = dround(income, self.places, ROUND_CEILING)
 
                         update_pool(pool_updates, pool, tr,
@@ -633,15 +718,17 @@ class Calculator:
                         )
 
                     elif tr.kind == Kind.CAPRETURN:
+                        if not pool.shares:
+                            raise tr.error(security, 'no shares held on ex-dividend date')
+
                         reference_holding, equalisation = tr.params
                         if not is_close_decimal(reference_holding, group2_holding):
-                            warnings.warn(f'CAPRETURN {tr.date:%d/%m/%Y} {security}: expected Group 2 holding of {group2_holding} {security} but {reference_holding} was specified')
+                            warnings.warn(f'{format_location(tr.sources)}: CAPRETURN {tr.date:%d/%m/%Y} {security}: expected Group 2 holding of {group2_holding} {security} but {reference_holding} was specified')
 
                         # https://www.gov.uk/hmrc-internal-manuals/capital-gains-manual/cg57705
                         # Allocate equalisation payments to Group 2 acquisitions in proportion to the remaining holdings
-                        if not pool.shares:
-                            raise ValueError(f'CAPRETURN {tr.date:%d/%m/%Y} {security}: no shares held on-ex-dividend date')
-                        assert pool.cost >= equalisation
+                        if equalisation > pool.cost:
+                            raise tr.error(security, f'equalisation of £{equalisation} exceeds the £{pool.cost} cost of the Section 104 holding')
 
                         equalisation = dround(equalisation, self.places, ROUND_FLOOR)
 
@@ -674,6 +761,8 @@ class Calculator:
                     else:  # pragma: no cover
                         raise NotImplementedError(tr.kind)
 
+                except InputError:
+                    raise
                 except BaseException:
                     sys.stderr.write(f"Exception calculating trade: {tr}\n")
                     raise
@@ -695,10 +784,12 @@ def main() -> None:
     args = argparser.parse_args()
 
     calculator = Calculator(rounding=args.rounding)
-    for filename in args.filename:
-        with open(filename, 'rt') as istream:
-            calculator.parse(istream)
-    result = calculator.calculate()
+    try:
+        with contextlib.ExitStack() as stack:
+            calculator.parse_files([stack.enter_context(open(filename, 'rt')) for filename in args.filename])
+        result = calculator.calculate()
+    except InputError as e:
+        sys.exit(str(e))
 
     if args.tax_year is not None:
         try:

@@ -251,3 +251,9 @@ VUSA,IE00B3XXRP09,30/06/2022,GBP,0.05,31/12/2022
     monkeypatch.setattr(sys, 'argv', ['eri.py', str(trades_path), str(tmp_path / 'missing.csv')])
     with pytest.raises(FileNotFoundError):
         eri.main()
+
+    trades_path.write_text('BUY 2022-01-10 FOO 100 1.00 0\n')
+    monkeypatch.setattr(sys, 'argv', ['eri.py', str(trades_path), str(eri_path)])
+    with pytest.raises(SystemExit) as excinfo:
+        eri.main()
+    assert str(excinfo.value.code).startswith(f"{trades_path}: line 1: invalid date '2022-01-10'")

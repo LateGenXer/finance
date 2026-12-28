@@ -19,14 +19,13 @@ import subprocess
 import sys
 import typing
 import warnings
-from contextlib import nullcontext
 from decimal import Decimal
 from glob import glob
 from pprint import pp
 
 import pytest
 
-from cgtcalc import Calculator, DisposalResult, Result, main
+from cgtcalc import Calculator, DisposalResult, InputError, Result, main
 from environ import ci
 from report import HtmlReport, TextReport
 from tax.uk import TaxYear
@@ -39,8 +38,8 @@ def collect_filenames(no_raises:bool=False) -> list:
     for filename in glob(os.path.join(data_dir, 'cgtcalc', '*.tsv')):
         if not os.path.islink(filename) or os.path.exists(filename):
             if no_raises:
-                _, raises, _  = read_test_annotations(filename)
-                if raises is not None:
+                _, expected_error, _  = read_test_annotations(filename)
+                if expected_error is not None:
                     continue
             name, _ = os.path.splitext(os.path.basename(filename))
             filenames.append(pytest.param(filename, id=name))
@@ -205,48 +204,44 @@ def parse_cgtcalculator_result(filename:str) -> dict[TaxYear,dict]:
     return result
 
 
-def read_test_annotations(filename:str) -> tuple[set[str], type[BaseException]|None, bool]:
-    raises:type[BaseException]|None = None
+def read_test_annotations(filename:str) -> tuple[set[str], str|None, bool]:
+    expected_error:str|None = None
     expected_warnings = set()
     rounding = True
 
     warning_prefix = '# WARNING: '
+    error_prefix = '# ERROR: '
     with open(filename, 'rt') as stream:
         for line in stream:
             line = line.rstrip('\n')
             if line.startswith(warning_prefix):
                 warning = line[len(warning_prefix):]
                 expected_warnings.add(warning)
-            if line == '# NOT_IMPLEMENTED_ERROR':
-                raises = NotImplementedError
-            if line == '# ASSERTION_ERROR':
-                raises = AssertionError
-            if line == '# VALUE_ERROR':
-                raises = ValueError
+            if line.startswith(error_prefix):
+                expected_error = line[len(error_prefix):]
             if line == '# NO_ROUNDING':
                 rounding = False
 
-    return expected_warnings, raises, rounding
+    return expected_warnings, expected_error, rounding
 
 
 @pytest.mark.parametrize("filename", collect_filenames())
 def test_calculate(filename:str) -> None:
-    expected_warnings, raises, rounding = read_test_annotations(filename)
+    expected_warnings, expected_error, rounding = read_test_annotations(filename)
 
     calculator = Calculator(rounding=rounding)
     with open(filename, 'rt') as istream:
-        context:typing.ContextManager
-        if raises is None:
-            context = nullcontext()
-        else:
-            context = pytest.raises(raises)
+        if expected_error is not None:
+            with pytest.raises(InputError) as excinfo:
+                calculator.parse(istream)
+                calculator.calculate()
+            # The first line has the message, and the second the text of the input line
+            assert [message.split('\n')[0] for message in excinfo.value.messages] == [expected_error]
+            return
         with warnings.catch_warnings(record=True) as caught_warnings:
             warnings.simplefilter("always")
-            with context:
-                calculator.parse(istream)
-                result = calculator.calculate()
-            if raises is not None:
-                return
+            calculator.parse(istream)
+            result = calculator.calculate()
 
     result.write(TextReport(io.StringIO()))
 
@@ -391,6 +386,95 @@ def test_main(monkeypatch, capsys, tmp_path) -> None:
     with pytest.warns(UserWarning):
         run('--format', 'pdf', str(pdf_input))
     assert pdf_input.with_suffix('.pdf').read_bytes().startswith(b'%PDF-')
+
+
+def test_main_errors(monkeypatch, capsys, tmp_path) -> None:
+    good = tmp_path / 'good.tsv'
+    good.write_text('BUY 01/01/2023 FOO 10 100 0\n')
+    bad1 = tmp_path / 'bad1.tsv'
+    bad1.write_text('BUY 2023-01-01 FOO 10 100 0\n')
+    bad2 = tmp_path / 'bad2.tsv'
+    bad2.write_text('\nSELL 01/03/2023 FOO ten 100 0\n')
+
+    monkeypatch.setattr(sys, 'argv', ['cgtcalc.py', str(bad1), str(good), str(bad2)])
+    with pytest.raises(SystemExit) as excinfo:
+        main()
+    # Python prints a string to stderr, and exits with status 1
+    assert excinfo.value.code == (
+        f"{bad1}: line 1: invalid date '2023-01-01', expected DD/MM/YYYY\n"
+        "    BUY 2023-01-01 FOO 10 100 0\n"
+        f"{bad2}: line 2: invalid shares 'ten', expected a number without thousands separators or currency symbols\n"
+        "    SELL 01/03/2023 FOO ten 100 0"
+    )
+    assert not capsys.readouterr().out
+
+
+not_a_number = 'expected a number without thousands separators or currency symbols'
+
+
+@pytest.mark.parametrize('line,message', [
+    ('BUY', 'wrong number of fields (1), expected: BUY date security shares price expenses [tax]'),
+    ('b 01/01/2023 FOO 10 100', 'wrong number of fields (5), expected: BUY date security shares price expenses [tax]'),
+    ('SELL 01/01/2023 FOO 10 100 0 0 0', 'wrong number of fields (8), expected: SELL date security shares price expenses [tax]'),
+    ('DIVIDEND 01/01/2023 FOO 10', 'wrong number of fields (4), expected: DIVIDEND date security holding total-income'),
+    ('SPLIT 01/01/2023 FOO 2 1', 'wrong number of fields (5), expected: SPLIT date security factor'),
+    ('BUY 01/13/2023 FOO 10 100 0', "invalid date '01/13/2023', expected DD/MM/YYYY"),
+    ('BUY 01/01/23 FOO 10 100 0', "invalid date '01/01/23', expected DD/MM/YYYY"),
+    ('BUY 01/01/2023 FOO 1,000 100 0', f"invalid shares '1,000', {not_a_number}"),
+    ('BUY 01/01/2023 FOO 10 £100 0', f"invalid price '£100', {not_a_number}"),
+    ('BUY 01/01/2023 FOO 10 100 nan', f"invalid expenses 'nan', {not_a_number}"),
+    ('BUY 01/01/2023 FOO 10 100 0 x', f"invalid tax 'x', {not_a_number}"),
+    ('CAPRETURN 01/01/2023 FOO 10 inf', f"invalid total-equalisation 'inf', {not_a_number}"),
+    ('SELL 01/01/2023 FOO -10 100 0', "invalid shares '-10', must be greater than zero"),
+    ('UNSPLIT 01/01/2023 FOO 0', "invalid factor '0', must be greater than zero"),
+    ('BUY 01/01/2023 FOO 10 -100 0', "invalid price '-100', must not be negative"),
+    ('DIVIDEND 01/01/2023 FOO -10 100', "invalid holding '-10', must not be negative"),
+    ('SELL 01/01/2023 FOO 10 100 0 5', 'tax is not supported on SELL; add it to the expenses instead'),
+])
+def test_parse_error(line:str, message:str) -> None:
+    with pytest.raises(InputError) as excinfo:
+        Calculator().parse(io.StringIO(line + '\n'))
+    assert excinfo.value.messages == [f'line 1: {message}\n    {line}']
+
+
+def test_parse_multiple_errors() -> None:
+    stream = io.StringIO('# comment\n\nFOO\nBUY 01/01/2023 FOO 10 100 0\n\nSELL 1/3 FOO 10 100 0\n')
+    with pytest.raises(InputError) as excinfo:
+        Calculator().parse(stream)
+    assert [message.split(':')[0] for message in excinfo.value.messages] == ['line 3', 'line 6']
+
+
+@pytest.mark.parametrize('text,message', [
+    # Same day sales are merged
+    (
+        'BUY 01/01/2023 FOO 10 100 0\nSELL 01/03/2023 FOO 6 100 0\nSELL 01/03/2023 FOO 5 100 0\n',
+        (
+            'line 2, line 3: SELL 01/03/2023 FOO: 11 shares sold but only 10 are available; check for missing or misdated BUY, SPLIT or UNSPLIT lines\n'
+            '    SELL 01/03/2023 FOO 6 100 0\n'
+            '    SELL 01/03/2023 FOO 5 100 0'
+        ),
+    ),
+    (
+        'CAPRETURN 01/01/2023 FOO 10 5\n',
+        (
+            'line 1: CAPRETURN 01/01/2023 FOO: no shares held on ex-dividend date\n'
+            '    CAPRETURN 01/01/2023 FOO 10 5'
+        ),
+    ),
+    (
+        'BUY 01/01/2023 FOO 10 1 0\nCAPRETURN 01/02/2023 FOO 10 11\n',
+        (
+            'line 2: CAPRETURN 01/02/2023 FOO: equalisation of £11 exceeds the £10 cost of the Section 104 holding\n'
+            '    CAPRETURN 01/02/2023 FOO 10 11'
+        ),
+    ),
+])
+def test_calculate_error(text:str, message:str) -> None:
+    calculator = Calculator()
+    calculator.parse(io.StringIO(text))
+    with pytest.raises(InputError) as excinfo:
+        calculator.calculate()
+    assert excinfo.value.messages == [message]
 
 
 # cgtcalculator's R restructuring with factor >= 1 is equivalent to SPLIT

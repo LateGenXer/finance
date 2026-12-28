@@ -1,2 +1,2 @@
-# NOT_IMPLEMENTED_ERROR
+# ERROR: line 2: unknown transaction kind 'XXX', expected one of B, S, BUY, SELL, DIVIDEND, CAPRETURN, R, SPLIT, UNSPLIT
 XXX	01/01/2024	FOO

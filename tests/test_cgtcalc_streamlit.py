@@ -106,8 +106,32 @@ def test_warning(at):
     at.run()
     assert not at.exception
     assert [warning.value for warning in at.warning] == [
-        'CAPRETURN 01/09/2023 FOO: expected Group 2 holding of 10 FOO but 9 was specified',
+        'line 5: CAPRETURN 01/09/2023 FOO: expected Group 2 holding of 10 FOO but 9 was specified',
     ]
+
+
+def test_error(at):
+    # The error must not hide the warning
+    transactions = at.text_area(key='transactions')
+    transactions.set_value('BUY 01/01/2023 FOO 10 100 0\nDIVIDEND 01/02/2023 FOO 9 5\nSELL 01/03/2023 FOO 11 100 0\n')
+    at.selectbox(key='format').select('Text')
+    at.run()
+    assert not at.exception
+    assert len(at.warning) == 1
+    assert len(at.error) == 1
+    code, = at.code
+    assert code.value.startswith('line 3: SELL 01/03/2023 FOO: 11 shares sold but only 10 are available')
+    assert code.value.endswith('\n    SELL 01/03/2023 FOO 11 100 0')
+    assert not any(md.value.startswith('```') for md in at.markdown)
+
+    # Correcting the input brings the report back
+    filename = os.path.join(data_dir, 'cgtcalc', 'quilter-qrg1-example.tsv')
+    with open(filename, 'rt') as stream:
+        at.text_area(key='transactions').set_value(stream.read())
+    at.run()
+    assert not at.exception
+    assert not at.error
+    check_text_report(at, filename, True)
 
 
 def test_pdf(at):

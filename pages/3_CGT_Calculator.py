@@ -14,7 +14,7 @@ from typing import TextIO
 import streamlit as st
 
 import common
-from cgtcalc import Calculator
+from cgtcalc import Calculator, InputError
 from report import HtmlReport, PdfReport, Report, TextReport
 from tax.uk import TaxYear
 
@@ -76,12 +76,23 @@ stream:TextIO
 stream = io.StringIO(transactions or placeholder)
 
 calculator = Calculator(rounding=rounding)
+input_error:InputError|None = None
 with warnings.catch_warnings(record=True) as caught_warnings:
     warnings.simplefilter("always")
-    calculator.parse(stream)
-    result = calculator.calculate()
+    try:
+        calculator.parse(stream)
+        result = calculator.calculate()
+    except InputError as e:
+        input_error = e
     for warning in caught_warnings:
         st.warning(warning.message, icon="⚠️")
+
+if input_error is not None:
+    st.error('Please correct the following in the transactions:', icon="🚨")
+    # Not Markdown, as it quotes the input
+    st.code(str(input_error), language=None, wrap_lines=True)
+    common.analytics_html()
+    st.stop()
 
 if tax_year != 'All':
     result.filter_tax_year(TaxYear.from_string(tax_year))

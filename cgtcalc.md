@@ -80,6 +80,16 @@ Notes:
 
 Empty lines or lines starting with `#` are ignored.
 
+Dates must be in `DD/MM/YYYY` format.  Numbers must not have thousands separators or currency symbols.
+Security names must not have spaces.
+
+Mistakes are reported with the number and text of the offending line.  For example:
+
+```text
+line 3: invalid date '2024-01-05', expected DD/MM/YYYY
+    BUY 2024-01-05 FOO 10 100 0
+```
+
 ## Examples
 
 ### HMRC HS284 Example 3
