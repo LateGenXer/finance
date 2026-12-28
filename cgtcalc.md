@@ -71,7 +71,7 @@ The number and meaning of the fields varies with the kind of transaction:
 
 Notes:
 
-1. _tax_ fields of `BUY`/`SELL` transactions are optional, are supported for CGTCalculator compatibility, and will be added to the expenses
+1. _tax_ fields are optional, and supported for CGTCalculator compatibility: for `BUY` transactions the tax is added to the expenses; for `SELL` transactions it must be zero, so include any tax in the _expenses_ instead
 2. notional distribution is, for example, reinvested dividends in accumulation class of UK Authorized Investments Funds, or Excess Reportable Income in Offshore Funds
 3. _holding_ and _group2-holding_ fields are used for consistency check  and have no bearing on calculated gains/losses.
 4. To ensure notional dividends and equalization payments are assigned to the right disposals, it is imperative that the _ex-dividend-date_ is used for these transactions, and not the distribution date.  For Excess Reportable Income use the day after the end of the reporting period, and not the fund distribution date.  See [Which date to use](#which-date-to-use) below.
