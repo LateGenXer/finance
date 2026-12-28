@@ -10,6 +10,7 @@ import os.path
 import socket
 import subprocess
 import time
+import urllib.parse
 
 import pytest
 from deployment import get_latest_commit, wait_for_deployment  # type: ignore[import-not-found]
@@ -29,8 +30,10 @@ data_dir = os.path.join(os.path.dirname(__file__), 'data')
 @pytest.fixture(scope="session")
 def server(production, site, worker_id):
     if production:
-        # XXX Avoid the iframe
-        yield site + '/~/+'
+        if urllib.parse.urlsplit(site).hostname.endswith('.streamlit.app'):
+            # XXX Avoid the iframe
+            site += '/~/+'
+        yield site
         return
 
     host = '127.0.0.1'
