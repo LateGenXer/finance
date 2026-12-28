@@ -28,7 +28,7 @@ data_dir = os.path.join(os.path.dirname(__file__), 'data')
 
 
 @pytest.fixture(scope="session")
-def server(production, site, worker_id):
+def server(production, site):
     if production:
         if urllib.parse.urlsplit(site).hostname.endswith('.streamlit.app'):
             # XXX Avoid the iframe
@@ -37,7 +37,11 @@ def server(production, site, worker_id):
         return
 
     host = '127.0.0.1'
-    port = 8501 + (hash(worker_id) % 100)
+
+    # Let the system pick a free port, so that parallel workers never share a
+    # server, which would stop as soon as the worker that started it finished
+    with socket.create_server((host, 0)) as sock:
+        port = sock.getsockname()[1]
 
     app = subprocess.Popen([
         'streamlit', 'run',
